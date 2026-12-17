@@ -34,6 +34,7 @@ const HEADS = [
   ['step', '作り方|つくり方|作りかた|つくりかた|作りカタ|手順|調理手順|レシピ手順'],
   ['sea', '合わせ調味料|あわせ調味料|調味料|味つけ|味付け|たれ|タレ|ソース'],
   ['ing', '材料'],
+  ['title', '料理名|料理の名前'],
   ['memo', 'メモ|めも|コツ|こつ|ポイント|備考|アレンジ'],
 ];
 const ALL_HEADS = HEADS.map((h) => h[1]).join('|');
@@ -73,19 +74,29 @@ function tidyText(text) {
     .replace(/(\d+)\s*分の\s*(\d+)/g, '$2/$1')
     .replace(/(大さじ|小さじ|カップ|コップ)\s*([一二三四五六七八九十])/g, (_, a, b) => a + KANJI[b])
     .replace(/([一二三四五六七八九十])(?=\s*(?:個|本|枚|束|袋|人分|人前|丁|缶|杯|玉|株))/g, (_, a) => KANJI[a]);
+  t = t
+    .replace(/(\d\s*(?:g|kg|ml|cc|個|本|枚|分|cm)?)\s*から\s*((?:大さじ|小さじ)?\s*\d)/gi, '$1〜$2')
+    .replace(/((?:大さじ|小さじ)\s*[\d./と]+)\s*杯/g, '$1');
   return t;
 }
 
 // 話して入れた文のように、改行がないものを見出しの前で区切る
 function breakHeads(t) {
-  const re = new RegExp(
+  const plain = new RegExp(
     String.raw`(^|[\s。、.,)])(${ALL_HEADS})(?![\s:：]*${AMOUNT})(?=$|[\s:：(。、]|は[、\s])(?:は(?=[、\s]))?`,
     'g',
   );
-  return t.replace(re, (m, pre, word) => `${pre}\n${word}\n`).replace(/\n[ 、。,:：]+/g, '\n');
+  return (
+    t
+      // 「材料は牛肉が…」「作り方は肉を…」。文の始まりにあるときだけ、見出しとみなす
+      .replace(/(^|[。\n]\s*)(料理名|料理の名前|材料|作り方|つくり方|作りかた)は[、\s]*/g, '$1\n$2\n')
+      .replace(new RegExp(String.raw`(^|[。\n]\s*)(調味料)は[、\s]*(?=[^。\n]*${AMOUNT})`, 'gi'), '$1\n$2\n')
+      .replace(plain, (m, pre, word) => `${pre}\n${word}\n`)
+      .replace(/\n[ 、。,:：]+/g, '\n')
+  );
 }
 
-function cleanName(s) {
+function cleanName(s, spoken = false) {
   let mark = '';
   let n = s.trim().replace(/^[・\-–—*•、。,\s]+/, '');
   const m = n.match(RE_MARK);
@@ -94,6 +105,11 @@ function cleanName(s) {
     n = n.slice(m[0].length);
   }
   n = n.replace(/[\s:：…‥・.\-─―、。,=]+$/, '').trim();
+  // 話し言葉の「牛肉が200g」「しょうゆを大さじ2」。「しょうが」は料理の名前なので残す
+  if (spoken)
+    n = n
+      .replace(/(?:を|(?<!しょう|ショウ|みょう)が|(?<=[\p{Script=Han}\p{Script=Katakana}ー])は)$/u, '')
+      .replace(/^(?:それと|それから|あと|あとは|と|で)(?=[\p{Script=Han}\p{Script=Katakana}])/u, '');
   return { name: (mark ? `(${mark}) ` : '') + n, marked: !!mark, bare: n };
 }
 
@@ -138,7 +154,7 @@ function parseRecipe(input) {
   const oddities = [];
 
   const addItem = (rawName, amount, forced) => {
-    const { name, marked, bare } = cleanName(rawName);
+    const { name, marked, bare } = cleanName(rawName, !!amount);
     if (!bare) return null;
     const item = { n: name, a: (amount || '').trim().replace(/\s+/g, ''), u: false };
     const toSea = forced === 'sea' || marked || isSeasoning(bare);
@@ -161,8 +177,17 @@ function parseRecipe(input) {
     const rest = line.replace(RE_PAIR, '').replace(/[\s、。,・/()]+/g, '');
     return { found, rest };
   };
+  // 「米粉120g、片栗粉20g、塩1.5g。」のように、分量を並べただけの文か
+  const isList = (line) => {
+    const { found, rest } = pairsIn(line.replace(/(です|ます)?[。.]$/, ''));
+    return (
+      found.length >= 2 &&
+      !(rest.length > 3 && /(る|す|く|ぐ|む|ぶ|う|た|て|ます|です)$/.test(rest)) &&
+      rest.length <= 20
+    );
+  };
   const looksLikeStep = (line) =>
-    RE_STEP_NO.test(line) || /。/.test(line) || (line.length >= 12 && VERB_END.test(line));
+    RE_STEP_NO.test(line) || (!isList(line) && (/。/.test(line) || (line.length >= 12 && VERB_END.test(line))));
 
   for (let line of lines) {
     const head = line.match(RE_HEAD);
@@ -181,6 +206,13 @@ function parseRecipe(input) {
       }
     }
 
+    if (mode === 'title') {
+      const [first, ...others] = line.split(/[。、\n]|です/);
+      out.title = first.trim();
+      mode = '';
+      line = others.join('、').replace(/^[、\s]+/, '');
+      if (!line) continue;
+    }
     if (mode === 'memo') {
       memoLines.push(line);
       continue;
@@ -223,8 +255,13 @@ function parseRecipe(input) {
       continue;
     }
 
+    if (isList(line)) line = line.replace(/(です|ます)?[。.]$/, '');
     const { found, rest } = pairsIn(line);
     if (found.length) {
+      // 「米粉ベーグル、米粉120g、…」の、最初の言葉を料理名にする
+      const lead = line.split(/[、,\s]/)[0];
+      const titled = !out.title && mode === '' && rest && rest.startsWith(lead) && !new RegExp(AMOUNT, 'i').test(lead);
+      if (titled) out.title = lead;
       found.forEach((m, i) => {
         let name = m[1];
         // 「肉じゃが 牛肉200g」と続けて話したときは、最初の言葉を料理名にする
@@ -235,7 +272,8 @@ function parseRecipe(input) {
         }
         addItem(name, m[2], mode);
       });
-      if (rest && rest.length > 1) addItem(rest, '', mode);
+      const left = titled ? '' : rest;
+      if (left && left.length > 1) addItem(left, '', mode);
       continue;
     }
     // 分量がない行
@@ -259,7 +297,8 @@ function parseRecipe(input) {
     const usesMaru = stepLines.filter((l) => /。/.test(l)).length * 2 >= stepLines.length;
     const ended = (t) => /[。!?]$/.test(t) || (!usesMaru && SENTENCE_END.test(t));
     let buf = '';
-    for (const raw of stepLines) {
+    const pieces = usesMaru ? stepLines : stepLines.flatMap((l) => l.split(/(?<=[るすくぐむぶつうぬた])\s+/));
+    for (const raw of pieces) {
       const bullet = /^[・*•\-]/.test(raw);
       if (buf && bullet) {
         out.steps.push(...splitSentences(buf));
@@ -304,4 +343,5 @@ function parseRecipe(input) {
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { parseRecipe };
+if (typeof module !== 'undefined')
+  module.exports = { parseRecipe, RE_AMOUNT_ONLY, RE_TAIL, RE_HEAD, RE_SERV, SENTENCE_END };

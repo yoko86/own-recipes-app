@@ -1104,6 +1104,15 @@ legend::before {
   gap: 8px;
   align-items: center;
 }
+#rcopy summary {
+  min-height: 44px;
+  padding: 9px 0;
+  font-weight: 700;
+  cursor: pointer;
+}
+#rcopy ol {
+  margin: 4px 0 12px;
+}
 #rmore {
   display: grid;
   justify-items: center;
@@ -1127,4 +1136,14 @@ legend::before {
 }
 #install {
   margin-bottom: 16px;
+}
+
+/* 読み取りの進みぐあい（わかるときだけ、のびる棒にする） */
+#busybar.known::after {
+  animation: none;
+  width: calc(var(--p, 0) * 100%);
+  transition: width 0.3s;
+}
+a {
+  color: inherit;
 }

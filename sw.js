@@ -4,7 +4,7 @@
  * - 文字の形（フォント）… 一度読んだら、手元のものを使い続ける
  * レシピや写真はここでは扱わない（store.js の IndexedDB に入っている）
  */
-const CACHE = 'uchi-no-recipe-v2';
+const CACHE = 'uchi-no-recipe-v4';
 const CORE = [
   './',
   'index.html',
@@ -21,6 +21,9 @@ const CORE = [
   'js/photo.js',
   'js/edit.js',
   'js/read.js',
+  'js/words.js',
+  'js/ocr.js',
+  'js/gather.js',
   'js/backup.js',
   'js/main.js',
   'icons/icon.svg',
@@ -40,7 +43,7 @@ self.addEventListener('activate', (e) => {
     caches
       .keys()
       .then((ks) =>
-        Promise.all(ks.filter((k) => k.startsWith('uchi-no-recipe-') && k !== CACHE).map((k) => caches.delete(k))),
+        Promise.all(ks.filter((k) => k.startsWith('uchi-no-recipe-v') && k !== CACHE).map((k) => caches.delete(k))),
       )
       .then(() => self.clients.claim()),
   );
@@ -48,12 +51,15 @@ self.addEventListener('activate', (e) => {
 const isFont = (url) => /\.woff2$/.test(url.pathname) || /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
+  // 読み取りの道具（大きい）は ocr.js が自分でしまう。ここでは二重にしまわない
+  if (/\/ocr\/.*\.(onnx|json)$/.test(url.pathname)) return;
   if (e.request.method !== 'GET' || (url.origin !== location.origin && !isFont(url))) return;
   e.respondWith(
     (async () => {
-      const cache = await caches.open(CACHE);
+      const tool = /\/ocr\//.test(url.pathname);
+      const cache = await caches.open(tool ? 'uchi-no-ocr-1' : CACHE);
       const had = await cache.match(e.request, { ignoreSearch: url.origin === location.origin });
-      if (isFont(url) && had) return had;
+      if ((isFont(url) || tool) && had) return had;
       try {
         const res = await Promise.race([fetch(e.request), new Promise((_, no) => had && setTimeout(no, 4000))]);
         if (res.ok) cache.put(e.request, res.clone());

@@ -75,17 +75,23 @@ $('bfile').onchange = async () => {
   const f = $('bfile').files[0];
   $('bfile').value = '';
   if (!f) return;
-  busy('控えから戻しています');
+  busy('レシピを入れています');
   try {
     const d = JSON.parse(await f.text());
     if (!Array.isArray(d.recipes)) throw new Error('形がちがう');
-    for (const p of d.photos || []) await Store.putPhoto(fromBase64(p.data, p.type), String(p.id));
-    for (const r of d.recipes) await put({ ...r, id: r.id || newId() });
-    for (const x of d.designs || []) await putD(x);
+    // すでにあるレシピは上書きしない。あとから直したところを守るため
+    const fresh = d.recipes.filter((r) => !r.id || !byId(String(r.id)));
+    const skipped = d.recipes.length - fresh.length;
+    const wanted = new Set(fresh.map((r) => r.photo));
+    for (const p of d.photos || [])
+      if (wanted.has(p.id)) await Store.putPhoto(fromBase64(p.data, p.type), String(p.id));
+    for (const r of fresh) await put({ ...r, id: r.id || newId() });
+    for (const x of d.designs || []) if (!mine.some((m) => m.id === x.id)) await putD(x);
     list();
-    toast(`${d.recipes.length}件のレシピを戻しました。`);
+    const kept = skipped ? `（もうある${skipped}件は、そのままです）` : '';
+    toast(fresh.length ? `${fresh.length}件のレシピを入れました。${kept}` : `新しいレシピはありませんでした。${kept}`);
   } catch {
-    toast('このファイルからは戻せませんでした。「うちのレシピ帳の控え」をえらんでください。');
+    toast('このファイルは入れられませんでした。「うちのレシピ帳」と名前のついたファイルをえらんでください。');
   }
   busy('');
 };

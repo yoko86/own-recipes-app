@@ -184,7 +184,7 @@
               <div id="bbtns">
                 <button id="bmake">控えを作る</button
                 ><button class="go" id="bsend" hidden>控えをしまう場所をえらぶ</button
-                ><button class="txt" id="bload">控えから戻す</button
+                ><button class="txt" id="bload">控えや、読み取ったファイルを入れる</button
                 ><input type="file" id="bfile" accept=".json,application/json" hidden />
               </div>
             </div>
@@ -192,7 +192,42 @@
           <div id="wear">
             <h2 class="hd">アプリの色を着せかえる</h2>
             <div id="themes"></div>
+            <p class="small" style="margin-top: 32px">
+              手書きの読み取りには、国立国会図書館の「NDLOCR-Lite」（CC BY
+              4.0、圧縮して使用）と、PaddleOCRを使っています。<a href="ocr/LICENSES.md">くわしく</a>
+            </p>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="prep" hidden>
+      <div class="top">
+        <div class="in">
+          <button class="back" id="pbk">
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg>レシピ帳にもどる
+          </button>
+          <h2>はじめての読み取り</h2>
+        </div>
+      </div>
+      <div class="in guide">写真は、もうしまってあります。</div>
+      <div class="in" style="padding-top: 16px">
+        <div class="box">
+          <p><b>手書きの字を読む道具を、スマホに入れます。</b></p>
+          <p>
+            大きさは約50MBです。<b>Wi-Fiにつないでから</b>始めてください。入れるのは最初の1回だけで、次からは電波がなくても読み取れます。
+          </p>
+          <p class="small">写真は外に送りません。読み取りは、このスマホの中だけでします。</p>
+        </div>
+        <div style="text-align: center; margin-top: 12px">
+          <button class="txt" id="pskip">入れずに、話して入れる</button>
+        </div>
+      </div>
+      <div class="bar">
+        <div class="in" style="padding-top: 0">
+          <button class="go" id="pgo">
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cam" /></svg>道具を入れて読み取る
+          </button>
         </div>
       </div>
     </section>
@@ -209,36 +244,44 @@
       <div class="in guide">順番や書き方は、そのままで大丈夫。材料や作り方に、アプリが分けます。</div>
       <div class="in">
         <fieldset id="rphotobox">
-          <legend>紙の文字をコピーする</legend>
+          <legend>紙を見る</legend>
           <figure><img id="rphoto" alt="もとの紙レシピの写真" tabindex="0" role="button" /></figure>
-          <ol class="how" id="howios">
-            <li>写真を押して、大きくします。</li>
-            <li>文字のところを長押しして、「すべてを選択」、「コピー」の順に押します。</li>
-            <li>「閉じる」を押して、下の2番へ進みます。</li>
-          </ol>
-          <ol class="how" id="howandroid">
-            <li>写真を長押しして、「Googleレンズで検索」をえらびます。</li>
-            <li>「テキスト」から文字をコピーして、ここにもどります。</li>
-          </ol>
-          <ol class="how" id="howpc">
-            <li>写真を見ながら、下の箱に書き写します。</li>
-          </ol>
+          <p class="small">写真を押すと、大きく見られます。</p>
+          <button id="rocr">写真から読み取る</button>
         </fieldset>
         <fieldset>
-          <legend>箱に入れる</legend>
+          <legend>声に出して読む</legend>
+          <ol class="how">
+            <li>下の箱を押します。</li>
+            <li>キーボードのマイクを押します。</li>
+            <li>紙を上から順に読みます。</li>
+          </ol>
+          <p class="note">
+            <b>こんなふうに</b><br />「肉じゃが。材料、牛肉200グラム、しょうゆ大さじ3。作り方、肉をいためる。」
+          </p>
           <textarea
             id="rtext"
             rows="9"
             aria-label="レシピの文字"
-            placeholder="肉じゃが&#10;材料 4人分&#10;牛肉 200g&#10;しょうゆ 大さじ3&#10;作り方&#10;肉をいためる。"
+            placeholder="話した文字が、ここに入ります。手で打っても大丈夫です。"
           ></textarea>
-          <div id="rbtns">
-            <button id="rpaste">コピーした文字を貼る</button><button class="txt" id="rclear">箱を空にする</button>
-          </div>
-          <p class="note">
-            <b>話して入れることもできます</b
-            ><br />箱を押して、キーボードのマイクを押します。「材料、しょうゆ、大さじ3。作り方、肉をいためる。」のように話してください。
-          </p>
+          <div id="rbtns"><button class="txt" id="rclear">箱を空にする</button></div>
+          <details id="rcopy">
+            <summary>本や印刷した紙なら、写真の文字をコピーできます</summary>
+            <ol class="how" id="howios">
+              <li>写真を押して、大きくします。</li>
+              <li>文字を長押しして、「すべてを選択」、「コピー」の順に押します。</li>
+              <li>「閉じる」を押して、下のボタンを押します。</li>
+            </ol>
+            <ol class="how" id="howandroid">
+              <li>写真を長押しして、「Googleレンズで検索」をえらびます。</li>
+              <li>「テキスト」から文字をコピーして、ここにもどります。</li>
+            </ol>
+            <ol class="how" id="howpc">
+              <li>別のところでコピーした文字も、下のボタンで入ります。</li>
+            </ol>
+            <button id="rpaste">コピーした文字を貼る</button>
+          </details>
         </fieldset>
         <div id="rmore">
           <button class="txt" id="rhand">1つずつ手で書く</button><button class="txt" id="rlater"></button>
@@ -475,7 +518,7 @@
     </div>
 
     <div id="busy" hidden role="status">
-      <div><b id="busytext"></b><i></i></div>
+      <div><b id="busytext"></b><i id="busybar"></i><button class="txt" id="busystop" hidden>やめる</button></div>
     </div>
     <div id="toast" hidden role="status"><span id="toasttext"></span><button id="undo">元にもどす</button></div>
 
@@ -483,6 +526,9 @@
     <script src="js/base.js"></script>
     <script src="js/store.js"></script>
     <script src="js/parse.js"></script>
+    <script src="js/words.js"></script>
+    <script src="js/ocr.js"></script>
+    <script src="js/gather.js"></script>
     <script src="js/recipes.js"></script>
     <script src="js/card.js"></script>
     <script src="js/print.js"></script>

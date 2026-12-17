@@ -1,12 +1,21 @@
 /*
- * 紙を撮る → 文字を入れる → 仕分ける
- * 文字は、スマホの標準機能（写真の文字をコピー・キーボードのマイク）で入れてもらい、
- * 分ける作業だけを parse.js の parseRecipe がする。
+ * 紙を撮る → 字を読む（ocr.js と gather.js）→ 確かめる
+ * 読み取れなかったときや、紙がないときは、話して入れてもらい、parse.js で分ける。
  */
 const hasText = (r) => !!(r.title || r.memo || r.ing.length || r.sea.length || r.steps.length);
-const busy = (t) => {
+// 待ってもらう画面。part（0〜1）がわかるときは、のびる棒で見せる
+let stopAsked = false;
+const busy = (t, part, canStop = false) => {
   $('busy').hidden = !t;
-  if (t) $('busytext').textContent = t;
+  if (!t) return;
+  $('busytext').textContent = t;
+  $('busybar').classList.toggle('known', part != null);
+  if (part != null) $('busybar').style.setProperty('--p', part);
+  $('busystop').hidden = !canStop;
+};
+$('busystop').onclick = () => {
+  stopAsked = true;
+  $('busytext').textContent = 'やめています…';
 };
 
 // 大きすぎる写真を、読める大きさのまま軽くする
@@ -49,8 +58,111 @@ $('file').onchange = async () => {
   busy('');
   list();
   if (failed) toast(`${failed}枚の写真をしまえませんでした。もう一度撮ってみてください。`);
-  else if (made.length > 1) toast(`${made.length}枚をしまいました。1つずつ押して、文字を入れてください。`);
-  if (made.length === 1) openRead(made[0]);
+  if (made.length) startOcr(made);
+};
+
+// ---- 写真から読み取る
+let queue = [];
+async function startOcr(recipes) {
+  queue = recipes;
+  if (!Ocr.supported()) return handOver();
+  if (await Ocr.ready()) return runOcr();
+  show('prep');
+}
+// 読み取れないときは、話して入れる画面へ
+function handOver(message) {
+  const r = queue;
+  queue = [];
+  if (r.length === 1) openRead(byId(r[0].id) || r[0]);
+  else {
+    show('list');
+    list();
+  }
+  if (message) toast(message);
+}
+async function runOcr() {
+  stopAsked = false;
+  const jobs = queue;
+  const done = [];
+  let blank = 0;
+  try {
+    busy('読み取る道具を用意しています', 0);
+    await Ocr.boot((p) => busy('読み取る道具を用意しています', p));
+    for (const [i, job] of jobs.entries()) {
+      if (stopAsked) break;
+      const title = jobs.length > 1 ? `${jobs.length}枚中 ${i + 1}枚目を読んでいます` : '紙の字を読んでいます';
+      busy(title, 0, true);
+      const img = new Image();
+      img.src = await Store.photoUrl(job.photo);
+      await img.decode();
+      const c = h('canvas', { width: img.naturalWidth, height: img.naturalHeight });
+      c.getContext('2d').drawImage(img, 0, 0);
+      const lines = await Ocr.read(
+        c,
+        (n, all) => stopAsked || busy(title, n / all, true),
+        () => stopAsked,
+      );
+      c.width = c.height = 0;
+      const got = recipeFromLines(lines);
+      if (got.empty && !got.title) {
+        blank++;
+        continue;
+      }
+      const now = byId(job.id) || job;
+      const kept = {
+        ...now,
+        title: got.title,
+        serv: got.serv,
+        cat: got.cat,
+        ing: got.ing,
+        sea: got.sea,
+        steps: got.steps,
+        memo: got.memo,
+        warn: got.warn,
+        raw: got.raw,
+        check: true,
+      };
+      done.push(await put(kept));
+    }
+  } catch (e) {
+    busy('');
+    if (e?.message !== 'stopped')
+      return handOver(
+        e?.message === 'download'
+          ? '道具を入れられませんでした。電波を確かめて、もう一度試してください。'
+          : 'うまく読み取れませんでした。話して入れることもできます。',
+      );
+  }
+  busy('');
+  list();
+  if (done.length === 1 && jobs.length === 1) {
+    queue = [];
+    open(done[0]);
+    return;
+  }
+  if (jobs.length === 1)
+    return handOver(stopAsked ? '' : '字が見つかりませんでした。明るいところで、真上から撮ると読みやすくなります。');
+  queue = [];
+  show('list');
+  list();
+  toast(
+    `${done.length}件を読み取りました。1つずつ押して、確かめてください。${blank ? `${blank}枚は、字が見つかりませんでした。` : ''}`,
+  );
+}
+$('pgo').onclick = runOcr;
+$('pskip').onclick = () => handOver();
+$('pbk').onclick = () => {
+  queue = [];
+  show('list');
+  list();
+};
+$('rocr').onclick = async () => {
+  await keepRaw();
+  const r = reading;
+  if (!r?.photo) return;
+  if (!byId(r.id)) await put(r).catch(() => {});
+  reading = null;
+  startOcr([r]);
 };
 
 let reading = null; // いま文字を入れているレシピ
@@ -63,6 +175,7 @@ async function openRead(r, from = 'list') {
   $('rphoto').removeAttribute('src');
   $('rlater').textContent = from === 'edit' ? 'やめて、もどる' : r.photo ? '写真だけ残して、あとで入れる' : 'やめる';
   $('rhand').hidden = from === 'edit';
+  $('rocr').hidden = !Ocr.supported();
   show('read');
   if (r.photo) $('rphoto').src = await Store.photoUrl(r.photo);
 }

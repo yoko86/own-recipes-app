@@ -42,7 +42,7 @@ const byId = (id) => all.find((r) => r.id === id);
 /* ---------- 画面 ---------- */
 function show(v) {
   view = v;
-  for (const s of ['list', 'read', 'edit', 'share', 'print', 'design']) $(s).hidden = s !== v;
+  for (const s of ['list', 'prep', 'read', 'edit', 'share', 'print', 'design']) $(s).hidden = s !== v;
   $('selbar').hidden = v !== 'list' || !sel.length;
   scrollTo(0, 0);
 }
