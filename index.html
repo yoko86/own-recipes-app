@@ -145,6 +145,15 @@
               <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cam" /></svg>紙のレシピを撮る
             </button>
             <input type="file" id="file" accept="image/*" multiple hidden />
+            <div id="aipick">
+              <label id="aichk"><input type="checkbox" id="aion" />AIに読んでもらう</label>
+              <select id="aiwho" aria-label="読んでもらうAI">
+                <option value="chatgpt">ChatGPT</option>
+                <option value="claude">Claude</option>
+                <option value="gemini">Gemini</option>
+              </select>
+            </div>
+            <p class="small" id="aihint" hidden></p>
             <button class="go" id="blank">
               <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pen" /></svg>話して入れる・手で書く
             </button>
@@ -244,6 +253,46 @@
             <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cam" /></svg>ダウンロード中...
           </button>
         </div>
+      </div>
+    </section>
+
+    <section id="ask" hidden>
+      <div class="top">
+        <div class="in">
+          <button class="back" id="aback">
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg>レシピ帳にもどる
+          </button>
+          <h2 id="askhead">AIに読んでもらう</h2>
+        </div>
+      </div>
+      <div class="in" style="padding-top: 16px; display: grid; gap: 18px">
+        <div class="box">
+          <h2 class="hd"><span class="num">1</span>写真を送る</h2>
+          <div id="askpics"></div>
+          <button class="go" id="asksend">
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-share" /></svg>AIに写真を送る
+          </button>
+          <p class="small" id="askhow"></p>
+          <button class="txt" id="askcopy" style="justify-self: start; padding-left: 0">頼み方だけコピーする</button>
+        </div>
+        <div class="box">
+          <h2 class="hd"><span class="num">2</span>返事を入れる</h2>
+          <p>AIの返事が出たら、返事の「コピー」を押してから、ここにもどってください。</p>
+          <button class="go" id="askpaste">
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-book" /></svg>返事を貼り付ける
+          </button>
+          <details id="askmore">
+            <summary>うまく貼り付けられないとき</summary>
+            <textarea id="asktext" rows="5" placeholder="ここを長押しして「ペースト」"></textarea>
+            <button id="askgo">この文字でレシピにする</button>
+          </details>
+        </div>
+        <p style="text-align: center; margin: 0">
+          <button class="txt" id="asklocal">AIを使わず、このスマホで読む</button>
+        </p>
+        <p class="small" style="margin: 0">
+          返事を待たずにもどっても大丈夫です。一覧の「AIの返事待ち」を押すと、ここにもどれます。
+        </p>
       </div>
     </section>
 
@@ -593,6 +642,11 @@
       </div>
     </div>
 
+    <div id="ocrpill" hidden role="status">
+      <div><b id="ocrtext"></b><i id="ocrbar"></i></div>
+      <button class="txt" id="ocrstop">やめる</button>
+    </div>
+
     <div id="busy" hidden role="status">
       <div><b id="busytext"></b><i id="busybar"></i><button class="txt" id="busystop" hidden>やめる</button></div>
     </div>
@@ -615,6 +669,7 @@
     <script src="js/edit.js"></script>
     <script src="js/peek.js"></script>
     <script src="js/read.js"></script>
+    <script src="js/ai.js"></script>
     <script src="js/backup.js"></script>
     <script src="js/main.js"></script>
   </body>

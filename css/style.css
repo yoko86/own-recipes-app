@@ -1526,3 +1526,143 @@ button:active:not(:disabled) {
 #eguide {
   display: none !important;
 }
+
+/* ---------- AIに読んでもらう ---------- */
+#aipick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+#aichk {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 700;
+  cursor: pointer;
+}
+#aichk input {
+  width: 26px;
+  height: 26px;
+  accent-color: var(--acc);
+}
+#aiwho {
+  flex: 1 1 130px;
+  width: auto;
+  min-height: 44px;
+  padding: 6px 12px;
+  font-weight: 700;
+}
+#aiwho:disabled {
+  opacity: 0.5;
+}
+#aihint {
+  margin: -4px 0 0;
+}
+.hd .num {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--acc);
+  color: var(--onacc);
+  font-size: 17px;
+  vertical-align: 2px;
+}
+#askpics {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 8px;
+}
+#askpics figure {
+  position: relative;
+}
+#askpics img {
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  cursor: default;
+}
+#askpics b {
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  min-width: 24px;
+  height: 24px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--ink);
+  color: var(--light);
+  font-size: 14px;
+}
+#askmore summary {
+  cursor: pointer;
+  font-weight: 700;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+}
+#askmore[open] {
+  display: grid;
+  gap: 8px;
+}
+#asktext {
+  width: 100%;
+  padding: 10px 12px;
+}
+
+/* ---------- 何枚か読んでいるあいだの知らせ ---------- */
+.tag.wait {
+  background: var(--pick);
+}
+#ocrpill {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(100px + env(safe-area-inset-bottom));
+  z-index: 30;
+  max-width: 520px;
+  margin: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 16px;
+  border-radius: 99px;
+  background: var(--ink);
+  color: var(--light);
+  box-shadow: 0 6px 18px rgb(60 40 30 / 0.3);
+  animation: up 0.28s cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+#ocrpill > div {
+  flex: 1;
+  display: grid;
+  gap: 6px;
+}
+#ocrtext {
+  font-size: 15px;
+}
+#ocrbar {
+  height: 5px;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 0.2);
+  overflow: hidden;
+}
+#ocrbar::after {
+  content: '';
+  display: block;
+  height: 100%;
+  width: calc(var(--p, 0) * 100%);
+  background: var(--light);
+  transition: width 0.3s ease;
+}
+#ocrstop {
+  min-height: 40px;
+  padding: 4px 14px;
+  border-radius: 99px;
+  background: var(--light);
+  color: var(--ink);
+  text-decoration: none;
+}

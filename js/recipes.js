@@ -14,6 +14,7 @@ const clean = (r) => ({
   check: !!r.check,
   demo: !!r.demo,
   photo: str(r.photo, 200),
+  wait: str(r.wait, 40), // AIの返事を待っている組の印
   raw: str(r.raw, 20000),
   at: Number(r.at) || Date.now(),
 });
@@ -42,7 +43,7 @@ const byId = (id) => all.find((r) => r.id === id);
 /* ---------- 画面 ---------- */
 function show(v) {
   view = v;
-  for (const s of ['list', 'prep', 'read', 'edit', 'share', 'print', 'design', 'kinds']) $(s).hidden = s !== v;
+  for (const s of ['list', 'prep', 'read', 'edit', 'share', 'print', 'design', 'kinds', 'ask']) $(s).hidden = s !== v;
   $('selbar').hidden = v !== 'list' || !sel.length;
   scrollTo(0, 0);
   if (typeof peekFor === 'function') peekFor(v);
@@ -182,6 +183,8 @@ function list() {
         'button',
         {
           onclick() {
+            // 読み取り中や、AIの返事を待っているものは、それぞれの係にまかせる
+            if (typeof rowClick === 'function' && rowClick(r)) return;
             markSeen(r.id);
             !hasText(r) && r.photo ? openRead(r) : open(r);
           },
@@ -196,12 +199,15 @@ function list() {
               : new Date(r.at).toLocaleDateString('ja-JP', { month: 'long', day: 'numeric' }) + 'に撮りました'),
         }),
       );
-      if (r.check)
+      const state = typeof rowState === 'function' ? rowState(r) : '';
+      if (state) b.append(h('span', { className: 'tag wait', textContent: state }));
+      else if (r.check)
         b.append(
           h('span', { className: 'tag chk2', textContent: hasText(r) ? '確認してください' : '文字を入れてください' }),
         );
       if (r.demo) b.append(h('span', { className: 'tag', textContent: '見本' }));
       const li = h('li', {}, h('label', {}, c, on), b);
+      li.dataset.id = r.id;
       return li;
     }),
   );

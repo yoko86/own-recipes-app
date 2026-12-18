@@ -4,7 +4,7 @@
  * - 文字の形（フォント）… 一度読んだら、手元のものを使い続ける
  * レシピや写真はここでは扱わない（store.js の IndexedDB に入っている）
  */
-const CACHE = 'uchi-no-recipe-v9';
+const CACHE = 'uchi-no-recipe-v10';
 const CORE = [
   './',
   'index.html',
@@ -24,6 +24,7 @@ const CORE = [
   'js/edit.js',
   'js/peek.js',
   'js/read.js',
+  'js/ai.js',
   'js/words.js',
   'js/ocr.js',
   'js/gather.js',

@@ -1,0 +1,23 @@
+// ai.js の readReply を、ブラウザなしで試す
+const fs=require('fs');const vm=require('vm');const path=require('path');const J_=(f)=>fs.readFileSync(path.join(__dirname,'..','js',f),'utf8');
+const ctx={console,document:{getElementById:()=>new Proxy({},{get:()=>()=>{}, set:()=>true})},navigator:{},localStorage:{getItem:()=>null,setItem(){}},Intl,module:{}};
+vm.createContext(ctx);
+for(const f of ['words.js','parse.js'])vm.runInContext(J_(f),ctx);
+vm.runInContext(`const $=()=>({onchange:null,textContent:'',checked:false,value:'',disabled:false,hidden:false,onclick:null});const h=()=>({});const CATS=['主菜','副菜','その他'];const OTHER='その他';const loadSetting=(k,d)=>d;const saveSetting=()=>{};const str=(v,n=2000)=>v==null?'':String(v).slice(0,n);const row=(x)=>({n:str(x?.n,200),a:str(x?.a,100),u:!!x?.u});`,ctx);
+vm.runInContext(J_('ai.js')+';globalThis.readReply=readReply;globalThis.askText=askText',ctx);
+const R=ctx.readReply;let ok=0,bad=0;
+const t=(name,got,want)=>{const g=JSON.stringify(got);if(g.includes(want)){ok++}else{bad++;console.log('NG',name,g.slice(0,300))}};
+const J={recipes:[{photo:1,title:'鰯のにつけ',serv:'',cat:'主菜',ingredients:[{name:'鰯',amount:'4尾'},{name:'生姜',amount:'30g（うす切り）'}],seasonings:[{name:'酒',amount:'150ml'},{name:'さとう',amount:'大さじ2'}],steps:['なべに煮汁を入れて中火にかける','沸いたら鰯を入れる'],memo:'うめぼしを入れても',unsure:['さとう']}]};
+t('plain json',R(JSON.stringify(J),1),'"title":"鰯のにつけ"');
+t('fenced + prose',R('はい、読み取りました！\n```json\n'+JSON.stringify(J,null,2)+'\n```\nほかにありますか？',1),'"n":"酒","a":"150ml"');
+t('trailing comma',R('{"recipes":[{"photo":1,"title":"A","ingredients":[{"name":"卵","amount":"2個"},],"steps":["焼く",],}]}',1),'"n":"卵","a":"2個"');
+t('smart quotes',R('{“recipes”:[{“photo”:1,“title”:“B”,“steps”:[“煮る”]}]}',1),'"title":"B"');
+t('two photos',R(JSON.stringify({recipes:[{photo:2,title:'二'},{photo:1,title:'一'}]}),2),'"photo":2,"title":"二"');
+t('string items',R(JSON.stringify({recipes:[{photo:1,title:'C',seasonings:['しょうゆ 大さじ1','塩 少々','こしょう']}]}),1),'"n":"塩","a":"少々"');
+t('numbered steps',R(JSON.stringify({recipes:[{photo:1,title:'D',steps:['1. 切る','2) 焼く']}]}),1),'["切る","焼く"]');
+t('photo as list',R(JSON.stringify({recipes:[{photo:[2,3],title:'E'}]}),3),'"photo":2');
+t('bare array',R(JSON.stringify([{photo:1,title:'F'}]),1),'"title":"F"');
+t('plain text fallback',R('肉じゃが\n材料\n牛肉 200g\nじゃがいも 4個\n作り方\n1. 肉を炒める\n2. 煮る',1),'"title":"肉じゃが"');
+t('garbage 2 photos',R('すみません、読めませんでした',2),'null');
+console.log(`readReply: ${ok} OK, ${bad} NG`);
+if(bad)process.exitCode=1;

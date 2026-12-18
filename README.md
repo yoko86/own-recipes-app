@@ -61,7 +61,8 @@
 ## データの扱い
 
 - レシピと写真は、**使っている端末の中だけ**に保存します。作者を含め、ほかの人からは見えません
-- 手書きの読み取りも、端末の中だけで動きます。写真を外のAIやサーバーに送ることはありません。アクセス解析も入れていません
+- 手書きの読み取りは、ふだんは端末の中だけで動きます。アクセス解析も入れていません
+- 「AIに読んでもらう」にチェックを入れたときだけ、スマホの共有画面を使って、自分で選んだAI（ChatGPT・Claude・Gemini）のアプリに写真を渡します。写真はそのAIの会社に届き、扱いはそれぞれの会社の決まりに従います。アプリ自体が写真を送ることはありません
 - ページはGitHub Pagesで公開しています。また、カードの書体のうち「まる文字」「明朝」「レトロ」「ペン字ふう」は、Google Fontsから文字の形を読みこみます。このとき、ふつうのサイトと同じように、接続の情報がそれぞれの会社に伝わります
 
 端末をなくしたり、ブラウザのデータを消したりすると、レシピも消えます。ときどき「控えを作る」で、別の場所にも残してください。
@@ -89,6 +90,7 @@ npx serve
 ```
 node test/parse.test.js
 node test/gather.test.js
+node test/ai.test.js
 ```
 
 手書きの読み取りは `https://` か `localhost` で開いたときだけ動きます。
@@ -96,28 +98,29 @@ node test/gather.test.js
 <details>
 <summary>ファイルの役目</summary>
 
-| ファイル | 役目 |
-| --- | --- |
-| `index.html` / `css/style.css` | 全部の画面と見た目 |
-| `js/base.js` | 共通の道具、配色、いまの状態 |
-| `js/store.js` | 端末の中への保存（IndexedDB） |
-| `js/parse.js` | 文字を材料・調味料・作り方に分ける。言葉はここに足す |
-| `js/kinds.js` | 料理の種類を足す・並べかえる |
-| `js/recipes.js` | レシピの出し入れ、最初の画面の一覧 |
-| `js/read.js` | 紙を撮る、読み取りの流れ、文字を入れる |
-| `js/ocr.js` | 手書きの字を、端末の中で読む |
-| `js/gather.js` | 読んだ字の答え合わせと、並べ直し |
-| `js/words.js` | 読みまちがいを直すための、料理の言葉。ここに足す |
-| `ocr/` | 読み取りの道具（[出どころとライセンス](ocr/LICENSES.md)） |
-| `js/quick.js` | 何人分と調味料を、押すだけで入れる |
-| `js/edit.js` | 見る・直す |
-| `js/card.js` | カードを描く、見た目の種類、用紙の大きさ |
-| `js/print.js` | 印刷の画面、PDF作り |
-| `js/designer.js` | カードの見た目を自分で作る |
-| `js/photo.js` | カードを写真にして保存・送る |
-| `js/backup.js` | 控えを作る・戻す |
-| `js/main.js` | 起動 |
-| `sw.js` | 電波がなくても開けるようにする |
+| ファイル                       | 役目                                                               |
+| ------------------------------ | ------------------------------------------------------------------ |
+| `index.html` / `css/style.css` | 全部の画面と見た目                                                 |
+| `js/base.js`                   | 共通の道具、配色、いまの状態                                       |
+| `js/store.js`                  | 端末の中への保存（IndexedDB）                                      |
+| `js/parse.js`                  | 文字を材料・調味料・作り方に分ける。言葉はここに足す               |
+| `js/kinds.js`                  | 料理の種類を足す・並べかえる                                       |
+| `js/recipes.js`                | レシピの出し入れ、最初の画面の一覧                                 |
+| `js/ai.js`                     | AIに読んでもらう（共有で写真を渡し、返事を貼り付けてレシピにする） |
+| `js/read.js`                   | 紙を撮る、読み取りの流れ、文字を入れる                             |
+| `js/ocr.js`                    | 手書きの字を、端末の中で読む                                       |
+| `js/gather.js`                 | 読んだ字の答え合わせと、並べ直し                                   |
+| `js/words.js`                  | 読みまちがいを直すための、料理の言葉。ここに足す                   |
+| `ocr/`                         | 読み取りの道具（[出どころとライセンス](ocr/LICENSES.md)）          |
+| `js/quick.js`                  | 何人分と調味料を、押すだけで入れる                                 |
+| `js/edit.js`                   | 見る・直す                                                         |
+| `js/card.js`                   | カードを描く、見た目の種類、用紙の大きさ                           |
+| `js/print.js`                  | 印刷の画面、PDF作り                                                |
+| `js/designer.js`               | カードの見た目を自分で作る                                         |
+| `js/photo.js`                  | カードを写真にして保存・送る                                       |
+| `js/backup.js`                 | 控えを作る・戻す                                                   |
+| `js/main.js`                   | 起動                                                               |
+| `sw.js`                        | 電波がなくても開けるようにする                                     |
 
 ファイルを増やしたら、`index.html` の読みこみと `sw.js` の `CORE` の両方に足し、`sw.js` の `CACHE` の番号を1つ上げます。
 
@@ -128,4 +131,4 @@ node test/gather.test.js
 - 手書きの読み取り：国立国会図書館の[NDLOCR-Lite](https://github.com/ndl-lab/ndlocr-lite)（CC BY 4.0、圧縮して使用）、[PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR)（Apache-2.0）、[ONNX Runtime Web](https://github.com/microsoft/onnxruntime)（MIT）。くわしくは[こちら](ocr/LICENSES.md)
 - [BIZ UDPゴシック](https://github.com/googlefonts/morisawa-biz-ud-gothic)（[SIL Open Font License 1.1](fonts/LICENSE.txt)）
 
-開発には、AnthropicのAI「Claude」を使いました。アプリが外部のAIサービスを呼ぶことはありません。
+開発には、AnthropicのAI「Claude」を使いました。アプリが外部のAIサービスを直接呼ぶことはありません。

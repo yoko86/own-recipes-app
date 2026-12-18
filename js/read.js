@@ -58,14 +58,27 @@ $('file').onchange = async () => {
   busy('');
   list();
   if (failed) toast(`${failed}枚の写真をしまえませんでした。もう一度撮ってみてください。`);
-  if (made.length) startOcr(made);
+  if (!made.length) return;
+  if (typeof aiOn === 'function' && aiOn()) openAsk(made);
+  else startOcr(made);
 };
 
 // ---- 写真から読み取る
-let queue = [];
+// 何枚でも、裏で1枚ずつ読み、読めたものから一覧に出す。読んでいるあいだも、ほかの画面を使える
+let queue = []; // 読む順番を待っているレシピ
+const reads = { on: false, boot: false, now: '', part: 0, done: 0 };
 async function startOcr(recipes) {
-  queue = recipes;
+  const fresh = recipes.filter((r) => r.id !== reads.now && !queue.some((q) => q.id === r.id));
+  queue.push(...fresh);
   if (!Ocr.supported()) return handOver();
+  // 読んでいる最中に足されたら、順番の最後に入れる
+  if (reads.on) {
+    show('list');
+    list();
+    pill();
+    toast(`${fresh.length}枚を、読む順番に入れました。`);
+    return;
+  }
   if (await Ocr.ready()) return runOcr();
   show('prep');
 }
@@ -80,36 +93,95 @@ function handOver(message) {
   }
   if (message) toast(message);
 }
-async function runOcr() {
-  stopAsked = false;
-  const jobs = queue;
-  const done = [];
-  let blank = 0;
+// 一覧の行に出す、いまの様子
+function rowState(r) {
+  if (r.id === reads.now) return '読み取り中…';
+  if (queue.some((q) => q.id === r.id)) return '読む順番を待っています';
+  if (r.wait) return 'AIの返事待ち';
+  return '';
+}
+function rowClick(r) {
+  if (r.id === reads.now || queue.some((q) => q.id === r.id)) {
+    toast('いま読み取っています。読み終わると開けます。');
+    return true;
+  }
+  if (r.wait && typeof openAsk === 'function') {
+    openAsk(all.filter((x) => x.wait === r.wait));
+    return true;
+  }
+  return false;
+}
+// 読んでいるあいだ、画面の下に出す小さな知らせ
+function pill() {
+  $('ocrpill').hidden = !reads.on;
+  if (!reads.on) return;
+  const total = reads.done + queue.length + (reads.now ? 1 : 0);
+  $('ocrtext').textContent = stopAsked
+    ? 'やめています…'
+    : reads.boot
+      ? 'ダウンロード中...'
+      : `${total}枚中 ${reads.done + 1}枚目を読んでいます`;
+  $('ocrbar').style.setProperty('--p', reads.part);
+}
+$('ocrstop').onclick = () => {
+  stopAsked = true;
+  pill();
+};
+const popRowId = (id) => document.querySelector(`#rows li[data-id="${id}"]`)?.classList.add('pop');
+
+async function readOne(job, onPart) {
+  const img = new Image();
+  img.src = await Store.photoUrl(job.photo);
+  await img.decode();
+  const c = h('canvas', { width: img.naturalWidth, height: img.naturalHeight });
+  c.getContext('2d').drawImage(img, 0, 0);
   try {
-    busy('ダウンロード中...', 0);
-    await Ocr.boot((p) => busy('ダウンロード中...', p));
-    for (const [i, job] of jobs.entries()) {
-      if (stopAsked) break;
-      const title = jobs.length > 1 ? `${jobs.length}枚中 ${i + 1}枚目を読んでいます` : '解析中...';
-      busy(title, 0, true);
-      const img = new Image();
-      img.src = await Store.photoUrl(job.photo);
-      await img.decode();
-      const c = h('canvas', { width: img.naturalWidth, height: img.naturalHeight });
-      c.getContext('2d').drawImage(img, 0, 0);
-      const lines = await Ocr.read(
+    return recipeFromLines(
+      await Ocr.read(
         c,
-        (n, all) => stopAsked || busy(title, n / all, true),
+        (n, all) => stopAsked || onPart(n / all),
         () => stopAsked,
-      );
-      c.width = c.height = 0;
-      const got = recipeFromLines(lines);
+      ),
+    );
+  } finally {
+    c.width = c.height = 0;
+  }
+}
+async function runOcr() {
+  if (reads.on) return;
+  stopAsked = false;
+  Object.assign(reads, { on: true, boot: true, now: '', part: 0, done: 0 });
+  const made = [];
+  let blank = 0;
+  let job = null;
+  let failed = '';
+  try {
+    // 一覧にもどって、道具の用意から下の知らせで見せる
+    show('list');
+    list();
+    pill();
+    await Ocr.boot((p) => {
+      reads.part = p;
+      pill();
+    });
+    reads.boot = false;
+    while (queue.length && !stopAsked) {
+      job = queue.shift();
+      Object.assign(reads, { now: job.id, part: 0 });
+      pill();
+      list();
+      const got = await readOne(job, (p) => {
+        reads.part = p;
+        pill();
+      });
+      reads.done++;
+      reads.now = '';
       if (got.empty && !got.title) {
         blank++;
         continue;
       }
       const now = byId(job.id) || job;
-      const kept = {
+      const saved = await put({
         ...now,
         title: got.title,
         serv: got.serv,
@@ -121,32 +193,32 @@ async function runOcr() {
         warn: got.warn,
         raw: got.raw,
         check: true,
-      };
-      done.push(await put(kept));
+      });
+      made.push(saved);
+      job = null;
+      list();
+      popRowId(saved.id);
     }
   } catch (e) {
-    busy('');
     if (e?.message !== 'stopped')
-      return handOver(
+      failed =
         e?.message === 'download'
           ? '道具を入れられませんでした。電波を確かめて、もう一度試してください。'
-          : 'うまく読み取れませんでした。話して入れることもできます。',
-      );
+          : 'うまく読み取れませんでした。話して入れることもできます。';
   }
-  busy('');
-  list();
-  if (done.length === 1 && jobs.length === 1) {
-    queue = [];
-    open(done[0]);
-    return;
-  }
-  if (jobs.length === 1)
-    return handOver(stopAsked ? '' : '字が見つかりませんでした。明るいところで、真上から撮ると読みやすくなります。');
+  const left = queue.length + (reads.now ? 1 : 0);
+  Object.assign(reads, { on: false, boot: false, now: '', part: 0 });
+  pill();
+  // 画面は動かさず、知らせるだけ。読めなかった写真は「文字を入れてください」として残る
   queue = [];
-  show('list');
   list();
+  const more = [
+    blank ? `${blank}枚は、字が見つかりませんでした。押すと、話して入れたり撮り直したりできます。` : '',
+    left ? `残りの${left}枚は、写真のまま残しています。` : '',
+  ].join('');
+  const which = made.length === 1 ? '押して、確かめてください。' : '1つずつ押して、確かめてください。';
   toast(
-    `${done.length}件を読み取りました。1つずつ押して、確かめてください。${blank ? `${blank}枚は、字が見つかりませんでした。` : ''}`,
+    failed ? failed + more : made.length ? `${made.length}件を読み取りました。${which}${more}` : more || 'やめました。',
   );
 }
 $('pgo').onclick = runOcr;
