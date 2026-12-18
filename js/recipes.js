@@ -137,10 +137,10 @@ function list() {
   $('demo').hidden = !loaded || !none;
   $('undemo').hidden = !all.some((r) => r.demo);
   $('count').textContent = `しまってあるレシピ ${all.length}件`;
-  const cs = CATS.filter((c) => all.some((r) => r.cat === c));
-  if (cat && !cs.includes(cat)) cat = '';
+  // 種類は、レシピがまだないものもふくめて、いつも全部並べる。押すとしぼり込める
+  if (cat && !CATS.includes(cat)) cat = '';
   $('cats').replaceChildren(
-    ...(cs.length > 1 ? ['', ...cs] : []).map((c) => {
+    ...['', ...CATS].map((c) => {
       const b = h('button', {
         textContent: c || 'すべて',
         onclick() {
@@ -160,6 +160,10 @@ function list() {
   listAnim = false;
   $('sortwrap').hidden = hs.length < 2;
   $('nohit').hidden = none || !!hs.length;
+  $('nohit').textContent =
+    cat && !$('q').value.trim()
+      ? `「${cat}」のレシピは、まだありません。`
+      : '見つかりませんでした。ほかの言葉でさがしてください。';
   $('all').textContent = hs.length && hs.every((r) => sel.includes(r.id)) ? '全部はずす' : '全部えらぶ';
   $('rows').replaceChildren(
     ...hs.map((r) => {

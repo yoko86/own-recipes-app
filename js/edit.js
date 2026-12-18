@@ -37,6 +37,11 @@ const fit = (e) => {
   e.style.fontSize = '';
   for (let s = 16; s >= 13 && e.scrollWidth > e.clientWidth; s--) e.style.fontSize = s + 'px';
 };
+// 材料・調味料の行の外を触ったら、編集中のカードをとじる
+addEventListener('focusin', (e) => {
+  if (view === 'edit' && !e.target.closest('.ing') && !e.target.closest('#pick'))
+    document.querySelectorAll('.ing.on').forEach((z) => z.classList.remove('on'));
+});
 const fits = () => document.querySelectorAll('.ing input').forEach(fit);
 const grows = () => document.querySelectorAll('#form textarea').forEach(grow);
 function form() {
