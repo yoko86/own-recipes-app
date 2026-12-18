@@ -23,7 +23,7 @@ async function makeBackup() {
   const recipes = all.filter((r) => !r.demo);
   const ids = [...new Set(recipes.map((r) => r.photo).filter(Boolean))];
   const parts = [
-    `{"app":"uchi-no-recipe","version":1,"savedAt":${JSON.stringify(new Date().toISOString())},\n"recipes":${JSON.stringify(recipes)},\n"designs":${JSON.stringify(mine)},\n"photos":[`,
+    `{"app":"uchi-no-recipe","version":1,"savedAt":${JSON.stringify(new Date().toISOString())},\n"recipes":${JSON.stringify(recipes)},\n"designs":${JSON.stringify(mine)},\n"cats":${JSON.stringify(CATS)},\n"photos":[`,
   ];
   let n = 0;
   for (const id of ids) {
@@ -86,6 +86,9 @@ $('bfile').onchange = async () => {
     for (const p of d.photos || [])
       if (wanted.has(p.id)) await Store.putPhoto(fromBase64(p.data, p.type), String(p.id));
     for (const r of fresh) await put({ ...r, id: r.id || newId() });
+    // 種類は、今ある並びを変えずに、足りないものだけ足す
+    if (Array.isArray(d.cats)) for (const c of neatCats(d.cats)) if (!CATS.includes(c)) addCat(c);
+    matchCats();
     for (const x of d.designs || []) if (!mine.some((m) => m.id === x.id)) await putD(x);
     list();
     const kept = skipped ? `（もうある${skipped}件は、そのままです）` : '';

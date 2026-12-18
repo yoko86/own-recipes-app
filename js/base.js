@@ -78,7 +78,6 @@ function dress(i) {
   } catch {}
   dress(i);
 }
-const CATS = ['主菜', '副菜', '汁物', 'ごはん・麺', '漬物', 'お菓子', 'その他'];
 let all = [],
   loaded = false,
   sel = [],

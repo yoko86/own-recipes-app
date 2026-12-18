@@ -9,13 +9,13 @@
 
 // 調味料とみなす言葉と、そうみなさない例外。ここに足せば賢くなる
 const SEASONING =
-  /(醤油|しょうゆ|しょう油|ショウユ|みりん|味醂|砂糖|三温糖|グラニュー糖|塩|酢|ビネガー|酒|ワイン|味噌|みそ|だし|出汁|ダシ|油|オイル|バター|マーガリン|マヨネーズ|ケチャップ|ソース|こしょう|胡椒|コショウ|コンソメ|ブイヨン|鶏ガラ|鶏がら|中華スープ|スープの素|めんつゆ|ポン酢|白だし|豆板醤|甜麺醤|コチュジャン|オイスター|ナンプラー|カレー粉|カレールウ|カレールー|七味|一味|唐辛子|とうがらし|鷹の爪|わさび|からし|マスタード|はちみつ|蜂蜜|味の素|ガラムマサラ|ナツメグ|シナモン|バニラエッセンス|昆布茶|麹|ラー油)/;
+  /(醤油|しょうゆ|しょう油|ショウユ|みりん|味醂|砂糖|さとう|三温糖|グラニュー糖|塩|酢|ビネガー|酒|ワイン|味噌|みそ|だし|出汁|ダシ|油|オイル|バター|マーガリン|マヨネーズ|ケチャップ|ソース|こしょう|胡椒|コショウ|コンソメ|ブイヨン|鶏ガラ|鶏がら|中華スープ|スープの素|めんつゆ|ポン酢|白だし|豆板醤|甜麺醤|コチュジャン|オイスター|ナンプラー|カレー粉|カレールウ|カレールー|七味|一味|唐辛子|とうがらし|鷹の爪|わさび|からし|マスタード|はちみつ|蜂蜜|味の素|ガラムマサラ|ナツメグ|シナモン|バニラエッセンス|昆布茶|麹|ラー油|八角|花椒|山椒|五香粉|ローリエ|クミン)/;
 const NOT_SEASONING =
   /(油揚げ|油あげ|厚揚げ|塩鮭|塩ざけ|塩サバ|塩さば|塩昆布|塩こんぶ|酒粕|酒かす|酢飯|すし飯|甘酢しょうが|だし昆布|みそ汁|味噌汁|バターロール|しょうゆ漬|塩漬|油麩)/;
 const isSeasoning = (name) => SEASONING.test(name) && !NOT_SEASONING.test(name);
 
 // 分量の書き方
-const NUM = String.raw`(?:\d+(?:\.\d+)?(?:\s*(?:と|・)\s*\d+\/\d+)?(?:\/\d+)?|半)(?:\s*[~〜-]\s*\d+(?:\.\d+)?(?:\/\d+)?)?`;
+const NUM = String.raw`(?:\d+(?:\.\d+)?(?:\s*(?:と|・|\+)\s*\d+\/\d+)?(?:\/\d+)?|半)(?:\s*[~〜-]\s*\d+(?:\.\d+)?(?:\/\d+)?)?`;
 const UNIT = String.raw`(?:kg|g|mg|ml|cc|cm|l|個|コ|ケ|本|枚|束|把|袋|パック|缶|丁|かけら|かけ|片|株|玉|切れ|合|カップ|杯|尾|匹|房|箱|節|粒|滴|膳|皿|さじ|つ|人前)`;
 const WORD = String.raw`(?:少々|少量|適量|適宜|ひとつまみ|ふたつまみ|ひとつかみ|ひとかけ|たっぷり|半分|お好みで|お好み|好みで|ひとふり)`;
 const SPOON = String.raw`(?:大さじ|小さじ|カップ|コップ)\s*${NUM}(?:\s*(?:弱|強|杯))?`;
@@ -32,7 +32,7 @@ const RE_TAIL = new RegExp(String.raw`^(.{1,40}?)[\s:：=…‥・.\-─―]*(${
 // 見出し
 const HEADS = [
   ['step', '作り方|つくり方|作りかた|つくりかた|作りカタ|手順|調理手順|レシピ手順'],
-  ['sea', '合わせ調味料|あわせ調味料|調味料|味つけ|味付け|たれ|タレ|ソース'],
+  ['sea', '合わせ調味料|あわせ調味料|調味料|煮汁|つけ汁|漬け汁|つけだれ|合わせだれ|味つけ|味付け|たれ|タレ|ソース'],
   ['ing', '材料'],
   ['title', '料理名|料理の名前'],
   ['memo', 'メモ|めも|コツ|こつ|ポイント|備考|アレンジ'],
@@ -48,6 +48,28 @@ const VERB_END = /(る|す|く|む|ぶ|つ|う|ます|です|た|て|で|ない|
 
 const SENTENCE_END = /(る|す|く|ぐ|む|ぶ|つ|う|ぬ|た|ない|ください|下さい|完成|出来上がり|できあがり)$/;
 
+// 1つの漢字が、左と右に分かれて2文字に読まれたもの（鰯 → 魚弱）。料理によく出るものだけ元にもどす
+const SPLIT = {
+  魚: '弱鰯 占鮎 圭鮭 青鯖 春鰆 周鯛 平鮃 有鮪 雪鱈 師鰤 参鯵 喜鱚 曼鰻 堅鰹 豊鱧 尊鱒 里鯉 包鮑 交鮫 秋鰍 而鮞',
+  米: '分粉 唐糖 青精',
+  酉: '乍酢 作酢 守酎 卒酔',
+  食: '反飯 并餅',
+  木: '叔椒 兆桃',
+  火: '少炒 考烤',
+  石: '少砂',
+  月: '旨脂 要腰',
+  氵: '酉酒',
+  シ: '酉酒',
+  豆: '支豉',
+  禾: '少秒',
+};
+// 「米分量」「弱火少々」のように、たまたま並んだだけのものは変えない
+const joinSplit = (t) =>
+  t.replace(/([魚米酉食木火石月氵シ豆禾])(\S)(?![々量し])/g, (m, a, b) => {
+    const hit = SPLIT[a].split(' ').find((x) => x[0] === b);
+    return hit ? hit[1] : m;
+  });
+
 const KANJI = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
 
 function tidyText(text) {
@@ -58,10 +80,11 @@ function tidyText(text) {
     .replace(/\u2044/g, '/')
     .replace(/\r\n?/g, '\n')
     .replace(/[ \t\u3000]+/g, ' ');
-  t = t
+  t = joinSplit(t)
+    .replace(/(\d)\s*\+\s*(?=\d\/\d)/g, '$1と')
     // 手書きでよくある「しょうゆ 大2」「塩 小1/2」。大1個・大1本は大きさのことなので変えない
     .replace(
-      /(^|[\s(、。\p{L}])([大小])\s*(\d+(?:\.\d+)?(?:\/\d+)?)(?![\d\/]|\s*(?:個|コ|本|枚|玉|束|株|片|匹|尾|丁|房))/gmu,
+      /(^|[\s(、。\p{L}])([大小])\s*(\d+(?:\.\d+)?(?:と\d+\/\d+|\/\d+)?)(?![\d\/と]|\s*(?:個|コ|本|枚|玉|束|株|片|匹|尾|丁|房))/gmu,
       '$1$2さじ$3',
     )
     .replace(/大匙|おおさじ|オオサジ|大サジ/g, '大さじ')
@@ -135,7 +158,7 @@ function guessCat(title) {
     ],
     [
       '主菜',
-      /(肉|豚|牛|鶏|鮭|さば|鯖|ぶり|魚|ハンバーグ|から揚げ|唐揚げ|照り焼き|生姜焼き|しょうが焼き|炒め|フライ|天ぷら|コロッケ|餃子|煮$)/,
+      /(肉|豚|牛|鶏|鮭|さば|鯖|ぶり|鰤|いわし|鰯|あじ|鯵|鯛|かれい|煮つけ|煮付け|につけ|魚|ハンバーグ|から揚げ|唐揚げ|照り焼き|生姜焼き|しょうが焼き|炒め|フライ|天ぷら|コロッケ|餃子|煮$)/,
     ],
   ];
   return rules.find(([, re]) => re.test(title))?.[0] || 'その他';
@@ -152,6 +175,7 @@ function parseRecipe(input) {
   const stepLines = [];
   const memoLines = [];
   const oddities = [];
+  const order = []; // 紙に書いてあった順
 
   const addItem = (rawName, amount, forced) => {
     const { name, marked, bare } = cleanName(rawName, !!amount);
@@ -159,6 +183,7 @@ function parseRecipe(input) {
     const item = { n: name, a: (amount || '').trim().replace(/\s+/g, ''), u: false };
     const toSea = forced === 'sea' || marked || isSeasoning(bare);
     (toSea ? out.sea : out.ing).push(item);
+    order.push(item);
     if (!item.a) waiting.push(item);
     return item;
   };
@@ -257,6 +282,12 @@ function parseRecipe(input) {
 
     if (isList(line)) line = line.replace(/(です|ます)?[。.]$/, '');
     const { found, rest } = pairsIn(line);
+    // 「赤唐辛子 1」のように、数だけで単位のないもの
+    const bareNum = mode && !found.length && line.match(/^(\D{1,20}?)\s+(\d{1,4}(?:\/\d+)?(?:〜\d+)?)$/);
+    if (bareNum) {
+      addItem(bareNum[1], bareNum[2], mode);
+      continue;
+    }
     if (found.length) {
       // 「米粉ベーグル、米粉120g、…」の、最初の言葉を料理名にする
       const lead = line.split(/[、,\s]/)[0];
@@ -320,8 +351,20 @@ function parseRecipe(input) {
     .trim();
   out.cat = guessCat(out.title);
 
+  // 調味料にはさまれた「水」「湯」は、煮汁の一部とみなして調味料の仲間に入れる
+  order.forEach((x, i) => {
+    if (!out.ing.includes(x) || !/^(水|お湯|湯|熱湯)$/.test(x.n)) return;
+    const near = [order[i - 1], order[i + 1]].filter(Boolean);
+    if (!near.length || !near.every((y) => out.sea.includes(y))) return;
+    out.ing.splice(out.ing.indexOf(x), 1);
+    out.sea.push(x);
+    out.sea.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  });
+
   // 見てほしいところ
   for (const i of [...out.ing, ...out.sea]) {
+    // 「(うめぼし)」は、あれば入れるもの。分量がなくても聞かない
+    if (!i.a && /^\(.+\)$/.test(i.n)) continue;
     if (!i.a) {
       i.u = true;
       out.warn.push(`「${i.n}」の分量が見つかりませんでした。`);
@@ -344,4 +387,4 @@ function parseRecipe(input) {
 }
 
 if (typeof module !== 'undefined')
-  module.exports = { parseRecipe, RE_AMOUNT_ONLY, RE_TAIL, RE_HEAD, RE_SERV, SENTENCE_END };
+  module.exports = { parseRecipe, RE_AMOUNT_ONLY, RE_TAIL, RE_HEAD, RE_SERV, SENTENCE_END, joinSplit, isSeasoning };

@@ -5,7 +5,7 @@ const clean = (r) => ({
   id: str(r.id, 60),
   title: str(r.title, 200),
   serv: str(r.serv, 60),
-  cat: CATS.includes(r.cat) ? r.cat : 'その他',
+  cat: str(r.cat, 12).trim() || 'その他',
   ing: (r.ing || []).map(row),
   sea: (r.sea || []).map(row),
   steps: (r.steps || []).map((s) => str(s)),
@@ -42,7 +42,7 @@ const byId = (id) => all.find((r) => r.id === id);
 /* ---------- 画面 ---------- */
 function show(v) {
   view = v;
-  for (const s of ['list', 'prep', 'read', 'edit', 'share', 'print', 'design']) $(s).hidden = s !== v;
+  for (const s of ['list', 'prep', 'read', 'edit', 'share', 'print', 'design', 'kinds']) $(s).hidden = s !== v;
   $('selbar').hidden = v !== 'list' || !sel.length;
   scrollTo(0, 0);
 }
@@ -103,6 +103,7 @@ function list() {
       b.setAttribute('aria-pressed', c === cat);
       return b;
     }),
+    $('tokinds'),
   );
   const hs = hits();
   $('nohit').hidden = none || !!hs.length;

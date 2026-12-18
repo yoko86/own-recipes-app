@@ -59,6 +59,9 @@ const Ocr = (() => {
       chars = JSON.parse(new TextDecoder().decode(await load(DIR + 'chars.json')));
       chars.ndl = [...chars.ndl];
       chars.pp = ['', ...chars.pp, ' '];
+      const index = (list) => Object.fromEntries(list.map((c, i) => [c, i]));
+      chars.at = index(chars.ndl);
+      chars.ppAt = index(chars.pp);
       const total = Object.values(FILES).reduce((a, b) => a + b);
       let before = 0;
       for (const [k, mb] of Object.entries(FILES)) {
@@ -223,10 +226,46 @@ const Ocr = (() => {
     for (let i = off + 1; i < off + n; i++) if (d[i] > d[m]) m = i;
     return m;
   };
-  async function readNdl(key, W, src) {
+  // 料理の言葉それぞれについて「この字の形なら、どれくらいありえるか」を、読み手の中の確率から求める。
+  // いちばん上の答えだけを見ると「みりん」が「stwh」になるような崩し字でも、一覧の中でなら選べる
+  const LEXICON = [
+    ...FOOD_WORDS.map((w) => [w, w]),
+    ...Object.entries(SLOPPY),
+    ...GROUP_WORDS.map((w) => [`(${w})`, `(${w})`]),
+  ];
+  const wordRank = (score) => {
+    const top = {};
+    for (const [seen, word] of LEXICON) {
+      const p = score([...seen]);
+      if (p > -8 && !(top[word] > p)) top[word] = Math.round(p * 100) / 100;
+    }
+    return Object.entries(top)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 25);
+  };
+  async function readNdl(key, W, src, words = false) {
     const s = sessions[key];
     const o = Object.values(await s.run({ [s.inputNames[0]]: toTensor(src, W, 24) }))[0];
     const [, T, C] = o.dims;
+    let rank;
+    if (words) {
+      const lz = new Float64Array(Math.min(T, 14));
+      const mx = new Float64Array(lz.length);
+      for (let t = 0; t < lz.length; t++) {
+        const m = o.data[best(o.data, t * C, C)];
+        let z = 0;
+        for (let i = t * C; i < (t + 1) * C; i++) z += Math.exp(o.data[i] - m);
+        mx[t] = m;
+        lz[t] = Math.log(z);
+      }
+      const lp = (t, i) => Math.max(-12, o.data[t * C + i] - mx[t] - lz[t]);
+      rank = wordRank((w) => {
+        if (w.length >= lz.length) return -99;
+        let sum = lp(w.length, 0);
+        for (const [t, ch] of w.entries()) sum += lp(t, (chars.at[ch] ?? -1) + 1 || 0);
+        return sum / (w.length + 1);
+      });
+    }
     let text = '';
     let conf = 0;
     let k = 0;
@@ -239,13 +278,33 @@ const Ocr = (() => {
       k++;
       text += chars.ndl[m - t * C - 1] ?? '';
     }
-    return { text, conf: k ? conf / k : 0 };
+    return { text, conf: k ? conf / k : 0, rank };
   }
-  async function readPp(src) {
+  async function readPp(src, words = false) {
     const s = sessions.recpp;
     const W = Math.max(48, Math.min(960, Math.round((48 * src.width) / src.height)));
     const o = Object.values(await s.run({ [s.inputNames[0]]: toTensor(src, W, 48) }))[0];
     const [, T, C] = o.dims;
+    let rank;
+    if (words)
+      // こちらの読み手は「同じ字の続き」と「空白」をはさんで答えるので、ありえる並べ方を全部足す
+      rank = wordRank((w) => {
+        const ids = w.map((ch) => chars.ppAt[ch] ?? chars.ppAt[{ '(': '（', ')': '）' }[ch]] ?? -1);
+        if (ids.includes(-1) || T < w.length) return -99;
+        const L = ids.flatMap((i) => [0, i]).concat(0);
+        let p = L.map((_, i) => (i < 2 ? o.data[L[i]] + 1e-6 : 0));
+        let log = 0;
+        for (let t = 1; t < T; t++) {
+          const q = L.map(
+            (id, i) =>
+              (p[i] + (p[i - 1] || 0) + (id && i > 1 && L[i - 2] !== id ? p[i - 2] : 0)) * (o.data[t * C + id] + 1e-6),
+          );
+          const z = q.reduce((a, b) => a + b);
+          log += Math.log(z);
+          p = q.map((x) => x / z);
+        }
+        return (log + Math.log(p.at(-1) + p.at(-2) + 1e-12)) / (w.length + 1);
+      });
     let text = '';
     let conf = 0;
     let k = 0;
@@ -259,12 +318,71 @@ const Ocr = (() => {
       }
       prev = m;
     }
-    return { text, conf: k ? conf / k : 0 };
+    return { text, conf: k ? conf / k : 0, rank };
+  }
+
+  // 濃い線のあるところを数えて、字と字のあいだの広いすき間をさがす。across=true なら左右、false なら上下
+  function gaps(src, across) {
+    const { width: w, height: hh } = src;
+    const px = src.getContext('2d').getImageData(0, 0, w, hh).data;
+    const lum = new Uint8Array(w * hh);
+    for (let i = 0; i < lum.length; i++) lum[i] = Math.min(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]);
+    const paper = [...lum].sort((a, b) => a - b)[(lum.length * 0.6) | 0];
+    const n = across ? w : hh;
+    const m = across ? hh : w;
+    const ink = new Float32Array(n);
+    // ふちは、となりの行や影が入りやすいので見ない
+    const e = Math.round(m * 0.14);
+    for (let i = 0; i < n; i++)
+      for (let j = e; j < m - e; j++) if (lum[across ? j * w + i : i * w + j] < paper * 0.78) ink[i]++;
+    const runs = [];
+    let from = -1;
+    for (let i = 0; i <= n; i++) {
+      const empty = i < n && ink[i] < Math.max(1, m * 0.02);
+      if (empty && from < 0) from = i;
+      if (!empty && from >= 0) {
+        if (from > 0 && i < n) runs.push({ from, to: i, size: i - from });
+        from = -1;
+      }
+    }
+    return runs;
+  }
+  const piece = (src, x, y, w, hh) => {
+    const [c, cx] = canvas(Math.max(8, Math.round(w)), Math.max(8, Math.round(hh)));
+    cx.drawImage(src, x, y, w, hh, 0, 0, c.width, c.height);
+    return c;
+  };
+
+  // 「酒」と「酢」のように上下に並んだ字が1つにくっついたら、間のすき間で切り分ける
+  function untangle(img, b) {
+    if (b.h < b.w * 2) return [b];
+    const c = crop(img, b, 1);
+    const cuts = gaps(c, false).filter((g) => g.size > b.w * 0.25);
+    const edge = [0, ...cuts.map((g) => g.from + g.size / 2), c.height];
+    const top = b.cy - c.height / 2;
+    c.width = 0;
+    if (!cuts.length) return [b];
+    return edge
+      .slice(1)
+      .map((y, i) => ({ ...b, cy: top + (edge[i] + y) / 2, h: y - edge[i] }))
+      .filter((x) => x.h > b.w * 0.5);
+  }
+  // 材料の名前らしい行なら、名前のところだけを切り出す。分量と離して読むと、英字と取りちがえにくい
+  function nameOnly(img, b, texts) {
+    const t = texts.map((x) => x.normalize('NFKC').replace(/\s+/g, ''));
+    if (t.some((x) => [...x].length > 16 || /[。、]/.test(x)) || t.every((x) => /^[\d(+/]*\d/.test(x))) return null;
+    const c = crop(img, b, 1.3);
+    if (!t.some((x) => /\d/.test(x)) || b.w < b.h * 2) return t.every((x) => [...x].length <= 9) ? c : null;
+    const g = gaps(c, true).sort((p, q) => q.size - p.size)[0];
+    if (!g || g.size < c.height * 0.22) return null;
+    const name = piece(c, 0, 0, g.from + g.size / 2, c.height);
+    c.width = 0;
+    return name;
   }
 
   // 1枚を最後まで読む
   async function read(img, onStep = () => {}, stopped = () => false) {
-    const lines = await findLines(img);
+    const lines = (await findLines(img)).flatMap((b) => untangle(img, b));
     const out = [];
     for (const [i, b] of lines.entries()) {
       if (stopped()) throw new Error('stopped');
@@ -283,7 +401,22 @@ const Ocr = (() => {
         cands.push({ by: 'rec30', ...(await readNdl('rec30', 256, wide)) });
       }
       wide.width = tight.width = 0;
-      out.push({ ...b, cands });
+      // よく知っている材料ではじまっていなければ、名前だけをもう一度、料理の言葉と見くらべる
+      const known = (x) =>
+        FOOD_WORDS.some((w) => w === x.normalize('NFKC').replace(/[\s\d〜~./+]*[a-zA-Z\d]*[.]?$/, ''));
+      let name;
+      if (!(p === q && known(p))) {
+        const c = nameOnly(
+          img,
+          b,
+          cands.slice(0, 2).map((x) => x.text),
+        );
+        if (c) {
+          name = [await readNdl('rec30', 256, c, true), await readNdl('rec50', 384, c, true), await readPp(c, true)];
+          c.width = 0;
+        }
+      }
+      out.push({ ...b, cands, ...(name && { name }) });
     }
     return out;
   }

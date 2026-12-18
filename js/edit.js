@@ -1,6 +1,26 @@
 /* レシピを見る・直す画面 */
 /* ---------- 確認と編集 ---------- */
-$('cat').append(...CATS.map((c) => h('option', { value: c, textContent: c })));
+const NEW_CAT = '+';
+function catOptions() {
+  $('cat').replaceChildren(
+    ...CATS.map((c) => h('option', { value: c, textContent: c })),
+    h('option', { value: NEW_CAT, textContent: '＋ 新しい種類を作る' }),
+  );
+  $('cat').value = draft.cat;
+  $('catnew').hidden = true;
+}
+$('catok').onclick = () => {
+  const v = $('catname').value.trim();
+  if (!v) return $('catname').focus();
+  if (!CATS.includes(v) && !addCat(v)) return;
+  draft.cat = CATS.find((c) => c === v.slice(0, 12));
+  catOptions();
+};
+$('catname').onkeydown = (e) => {
+  if (e.key !== 'Enter' || e.isComposing) return;
+  e.preventDefault();
+  $('catok').click();
+};
 const grow = (t) => {
   t.style.height = 'auto';
   t.style.height = t.scrollHeight + 4 + 'px';
@@ -10,7 +30,14 @@ function open(r) {
   form();
   show('edit');
   grows();
+  fits();
 }
+// 長い名前や分量は、欄に入りきるように少しだけ字を小さくする。書いているあいだは元の大きさ
+const fit = (e) => {
+  e.style.fontSize = '';
+  for (let s = 16; s >= 13 && e.scrollWidth > e.clientWidth; s--) e.style.fontSize = s + 'px';
+};
+const fits = () => document.querySelectorAll('.ing input').forEach(fit);
 const grows = () => document.querySelectorAll('#form textarea').forEach(grow);
 function form() {
   const d = draft,
@@ -30,7 +57,9 @@ function form() {
     });
   $('title').value = d.title;
   $('serv').value = d.serv;
-  $('cat').value = d.cat;
+  catOptions();
+  servChips();
+  closePick();
   $('memo').value = d.memo;
   $('warn').hidden = !d.check || !(d.warn.length || [...d.ing, ...d.sea].some((x) => x.u));
   $('warnlist').replaceChildren(...d.warn.map((w) => h('li', { textContent: w })));
@@ -61,6 +90,8 @@ function rows(k) {
           },
         });
         e.setAttribute('aria-label', nm + (i + 1) + 'の' + l);
+        e.onfocus = () => (e.style.fontSize = '');
+        e.onblur = () => fit(e);
         return e;
       };
       const b = h('button', {
@@ -73,9 +104,34 @@ function rows(k) {
         },
       });
       b.setAttribute('aria-label', nm + (i + 1) + 'を消す');
-      return h('div', { className: 'ing' }, f('n', '名前', '名前'), f('a', '分量', '分量'), b);
+      // 押した行だけに出る、小さなボタン。材料と調味料を入れちがえたときに使う
+      const to = k === 'ing' ? 'sea' : 'ing';
+      const more = h(
+        'div',
+        { className: 'more' },
+        h('button', {
+          type: 'button',
+          textContent: (to === 'sea' ? '調味料' : '材料') + 'にうつす',
+          onclick() {
+            draft[k].splice(i, 1);
+            draft[to].push(x);
+            closePick();
+            rows('ing');
+            rows('sea');
+            toast(`「${x.n || 'この行'}」を${to === 'sea' ? '調味料' : '材料'}にうつしました。`);
+          },
+        }),
+        h('button', { type: 'button', textContent: '分量をえらぶ', onclick: () => openPick(x) }),
+      );
+      const line = h('div', { className: 'ing' }, f('n', '名前', '名前'), f('a', '分量', '分量'), b, more);
+      line.addEventListener('focusin', () => {
+        document.querySelectorAll('.ing.on').forEach((z) => z !== line && z.classList.remove('on'));
+        line.classList.add('on');
+      });
+      return line;
     }),
   );
+  $(k).querySelectorAll('input').forEach(fit);
 }
 function steps() {
   $('stp').replaceChildren(
@@ -116,11 +172,7 @@ $('addi').onclick = add(
   () => row({}),
   () => rows('ing'),
 );
-$('adds').onclick = add(
-  'sea',
-  () => row({}),
-  () => rows('sea'),
-);
+$('adds').onclick = () => openPick();
 $('addp').onclick = add(
   'steps',
   () => '',
@@ -136,7 +188,16 @@ for (const [i, k] of [
   ['memo', 'memo'],
 ])
   $(i).oninput = () => {
+    if (k === 'cat' && $(i).value === NEW_CAT) {
+      $(i).value = draft.cat;
+      $('catname').value = '';
+      $('catnew').hidden = false;
+      $('catname').focus();
+      return;
+    }
     draft[k] = $(i).value;
+    if (k === 'cat') $('catnew').hidden = true;
+    if (k === 'serv') servChips();
     if (i === 'memo') grow($(i));
   };
 $('form').onsubmit = (e) => e.preventDefault();

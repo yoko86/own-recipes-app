@@ -522,7 +522,7 @@ header h1 {
 }
 .ing {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 44px;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) 40px;
   gap: 6px;
   margin-bottom: 6px;
 }
@@ -1146,4 +1146,133 @@ legend::before {
 }
 a {
   color: inherit;
+}
+
+/* 押して選ぶ小さなボタンの並び。ぬりつぶし（dark）は、決めたものと「決める」 */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chips button {
+  min-height: 46px;
+  padding: 4px 14px;
+  background: var(--tab);
+}
+.chips [aria-pressed='true'],
+button.dark {
+  background: var(--ink);
+  color: var(--light);
+}
+#ideachips button {
+  background: var(--tint);
+}
+#servpick {
+  margin-bottom: 10px;
+}
+#servpick .small {
+  font-weight: 400;
+}
+.typein {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.typein input {
+  flex: 1 1 120px;
+  width: auto !important;
+  min-height: 50px;
+  padding: 9px 12px;
+}
+.typein button {
+  flex: none;
+}
+#catnew {
+  margin-top: 8px;
+}
+#cats .act {
+  background: var(--tint);
+  border-radius: 8px;
+}
+#pick {
+  background: var(--pick);
+  border-radius: 8px;
+  padding: 14px 12px 6px;
+  display: grid;
+  gap: 12px;
+  margin: 4px 0 10px;
+  scroll-margin: 16px 0 120px;
+}
+#pick .ask {
+  font-size: 18px;
+}
+#pick .said {
+  background: var(--mark);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-weight: 700;
+}
+#pick .trail {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+#pick .trail button {
+  min-height: 44px;
+  padding: 4px 14px;
+}
+#pick .typein button:not(.dark) {
+  background: var(--paper);
+}
+#pick .txt {
+  justify-self: center;
+}
+/* 押している行だけに出す、うつす・えらぶ */
+#form .ing input {
+  padding-inline: 8px;
+}
+.ing .more {
+  display: none;
+  grid-column: 1 / -1;
+  gap: 8px;
+  padding-bottom: 8px;
+}
+.ing.on .more {
+  display: flex;
+}
+.ing .more button {
+  min-height: 44px;
+  padding: 4px 14px;
+  font-size: 16px;
+}
+#kindlist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+#kindlist li {
+  display: grid;
+  grid-template-columns: 46px 46px minmax(0, 1fr) 44px;
+  gap: 6px;
+  align-items: start;
+}
+#kindlist input {
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  font-weight: 700;
+}
+#kindlist input[readonly] {
+  background: none;
+  border-color: transparent;
+}
+#kindlist .up,
+#kindlist .down {
+  padding: 0;
+  font-size: 20px;
+}
+#kindlist .small {
+  padding-left: 12px;
 }

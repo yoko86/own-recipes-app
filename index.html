@@ -168,7 +168,7 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-find" /></svg
               ><input id="q" type="search" placeholder="料理名や材料でさがす" aria-label="料理名や材料でさがす" />
             </div>
-            <div id="cats"></div>
+            <div id="cats"><button id="tokinds" class="act">種類をなおす</button></div>
             <button class="txt" id="all" style="justify-self: start; padding-left: 0">全部えらぶ</button>
           </div>
           <ul id="rows"></ul>
@@ -347,30 +347,39 @@
             <h3><label for="title">料理名</label></h3>
             <input id="title" autocomplete="off" />
           </div>
-          <div class="two">
-            <div>
-              <h3><label for="serv">何人分</label></h3>
-              <input id="serv" autocomplete="off" placeholder="例 2人分" />
-            </div>
-            <div>
-              <h3><label for="cat">種類</label></h3>
-              <select id="cat"></select>
+          <div>
+            <h3><label for="serv">何人分</label></h3>
+            <div id="servpick" class="chips" role="group" aria-label="何人分をえらぶ"></div>
+            <input id="serv" autocomplete="off" placeholder="ほかの数は、ここに書く" />
+          </div>
+          <div>
+            <h3><label for="cat">種類</label></h3>
+            <select id="cat"></select>
+            <div id="catnew" class="typein" hidden>
+              <input
+                id="catname"
+                autocomplete="off"
+                maxlength="12"
+                placeholder="例 たれ"
+                aria-label="新しい種類の名前"
+              /><button type="button" id="catok" class="dark">決める</button>
             </div>
           </div>
           <div>
             <h3>材料</h3>
             <div id="ing"></div>
-            <button type="button" id="addi">材料を足す</button>
+            <button type="button" id="addi">＋ 材料を足す</button>
           </div>
           <div>
             <h3>調味料</h3>
             <div id="sea"></div>
-            <button type="button" id="adds">調味料を足す</button>
+            <div id="pick" hidden></div>
+            <button type="button" id="adds">＋ 調味料を足す</button>
           </div>
           <div>
             <h3>作り方</h3>
             <div id="stp"></div>
-            <button type="button" id="addp">手順を足す</button>
+            <button type="button" id="addp">＋ 手順を足す</button>
           </div>
           <div>
             <h3><label for="memo">メモ</label></h3>
@@ -386,6 +395,44 @@
           ><button class="go" id="save">
             <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-book" /></svg>保存する
           </button>
+        </div>
+      </div>
+    </section>
+
+    <section id="kinds" hidden>
+      <div class="top">
+        <div class="in">
+          <button class="back" id="kback">
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg>レシピ帳にもどる
+          </button>
+          <h2>種類をなおす</h2>
+        </div>
+      </div>
+      <div class="in guide">使いやすいように、足したり並べかえたりできます。直すと、すぐに残ります。</div>
+      <div class="in" style="padding-top: 16px; display: grid; gap: 18px">
+        <div class="box">
+          <h2 class="hd">新しい種類を足す</h2>
+          <form id="kindform" class="typein">
+            <input
+              id="kindnew"
+              autocomplete="off"
+              maxlength="12"
+              placeholder="例 たれ"
+              aria-label="新しい種類の名前"
+            /><button class="dark">足す</button>
+          </form>
+          <div id="kindideas">
+            <p class="small">よくある種類は、押すだけで足せます。</p>
+            <div id="ideachips" class="chips"></div>
+          </div>
+        </div>
+        <div class="box">
+          <h2 class="hd">いまの種類</h2>
+          <ul class="how">
+            <li>矢印を押すと、順番がかわります。</li>
+            <li>名前を押すと、書きかえられます。</li>
+          </ul>
+          <ul id="kindlist"></ul>
         </div>
       </div>
     </section>
@@ -529,11 +576,13 @@
     <script src="js/words.js"></script>
     <script src="js/ocr.js"></script>
     <script src="js/gather.js"></script>
+    <script src="js/kinds.js"></script>
     <script src="js/recipes.js"></script>
     <script src="js/card.js"></script>
     <script src="js/print.js"></script>
     <script src="js/designer.js"></script>
     <script src="js/photo.js"></script>
+    <script src="js/quick.js"></script>
     <script src="js/edit.js"></script>
     <script src="js/read.js"></script>
     <script src="js/backup.js"></script>

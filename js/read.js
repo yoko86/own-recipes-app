@@ -113,7 +113,7 @@ async function runOcr() {
         ...now,
         title: got.title,
         serv: got.serv,
-        cat: got.cat,
+        cat: catFor(got.title, got.cat),
         ing: got.ing,
         sea: got.sea,
         steps: got.steps,
@@ -249,7 +249,7 @@ $('rgo').onclick = async () => {
     ...old,
     title: p.title || old.title,
     serv: p.serv || old.serv,
-    cat: p.cat === 'その他' ? old.cat : p.cat,
+    cat: catFor(p.title, p.cat) === OTHER ? old.cat : catFor(p.title, p.cat),
     ing: p.ing,
     sea: p.sea,
     steps: p.steps,
@@ -270,7 +270,7 @@ $('rgo').onclick = async () => {
   } catch {}
 };
 $('reread').onclick = () => openRead(draft, 'edit');
-$('blank').onclick = () => openRead(clean({ id: newId(), cat: '主菜' }));
+$('blank').onclick = () => openRead(clean({ id: newId(), cat: CATS[0] }));
 
 // 説明は、使っている機械に合わせて出す
 $('howios').hidden = !isIOS;

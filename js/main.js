@@ -4,6 +4,7 @@
   try {
     const [recipes, designs] = await Promise.all([Store.all('recipes'), Store.all('designs')]);
     all = recipes.map(clean);
+    matchCats();
     mine = designs.map(tidy).sort((a, b) => a.at - b.at);
     order();
     loaded = true;
