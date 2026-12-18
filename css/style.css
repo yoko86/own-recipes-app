@@ -108,7 +108,7 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  background: var(--paper);
+  background: var(--sec);
   min-height: 44px;
   padding: 4px 16px 4px 8px;
   margin-bottom: 10px;
@@ -137,6 +137,21 @@ button:disabled {
 }
 .box {
   background: var(--paper);
+  border-radius: 8px;
+  padding: 18px 16px;
+  display: grid;
+  gap: 16px;
+}
+input:not([type]),
+input[type='search'],
+textarea,
+select {
+  background: var(--sunk);
+  border: 1px solid var(--hair);
+  border-radius: 8px;
+}
+.box2 {
+  /* background: var(--paper); */
   border-radius: 8px;
   padding: 18px 16px;
   display: grid;
