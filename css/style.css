@@ -1519,3 +1519,10 @@ button:active:not(:disabled) {
   grid-column: 1 / -1;
   margin-top: 0;
 }
+
+/* 画面には出さない部品。JavaScriptが使うので、HTMLからは消さずにここで隠す */
+#hello,
+#count,
+#eguide {
+  display: none !important;
+}
