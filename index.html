@@ -9,7 +9,7 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="icons/icon.svg?v=2" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2" />
-    <meta name="apple-mobile-web-app-title" content="レシピ帳" />
+    <meta name="apple-mobile-web-app-title" content="うちレシピ" />
     <link rel="stylesheet" href="fonts/fonts.css" />
     <link rel="stylesheet" href="css/style.css" />
   </head>
@@ -115,15 +115,15 @@
             <li>「ホーム画面に追加」を押す。</li>
             <li>できた土鍋のマークから開く。</li>
           </ol>
-          <p>先に入れておくと、レシピが消えにくくなります。</p>
+          <p>先に入れておくとレシピが消えにくくなります。</p>
           <button class="txt" id="iskip">このまま使う</button>
         </div>
         <p id="hello" hidden>
           手書きのメモや切り抜きを写真に撮ると、読みやすいカードに整えて、ここにしまっておけます。
         </p>
         <div class="box">
-          <h2 class="hd">レシピを追加する</h2>
-          <ol id="flow">
+          <h2>レシピを追加する</h2>
+          <!-- <ol id="flow">
             <li>
               <i
                 ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cam" /></svg></i
@@ -139,7 +139,7 @@
                 ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-share" /></svg></i
               >送る・印刷
             </li>
-          </ol>
+          </ol> -->
           <div id="adds2">
             <button class="go" id="shoot">
               <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cam" /></svg>紙のレシピを撮る
@@ -159,11 +159,11 @@
             <button id="demo" hidden>見本のレシピで試してみる</button>
           </div>
           <div id="tools" hidden>
-            <h2 class="hd" id="count"></h2>
-            <ul class="how">
+            <!-- <h2 class="hd" id="count"></h2> -->
+            <!-- <ul class="how">
               <li>料理名を押すと、見て直せます。</li>
               <li>四角を押すと、まとめて選べます。</li>
-            </ul>
+            </ul> -->
             <div id="find">
               <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-find" /></svg
               ><input id="q" type="search" placeholder="料理名や材料でさがす" aria-label="料理名や材料でさがす" />
@@ -190,10 +190,10 @@
           <p id="nohit" hidden style="padding: 24px 0">見つかりませんでした。ほかの言葉でさがしてください。</p>
           <button class="txt" id="undemo" hidden>見本のレシピを全部消す</button>
           <div id="backup">
-            <h2 class="hd">大切なレシピの控え</h2>
+            <h2 class="hd">レシピの控え</h2>
             <div class="box">
               <p>
-                レシピは、このスマホの中だけにしまっています。なくしたり壊れたりしたときのために、ときどき控えを取ってください。
+                ここで読み取ったレシピを、写真ごと1つのファイルにします。アプリの「控えや、読み取ったファイルを入れる」で開いてください。
               </p>
               <p class="small" id="blast"></p>
               <div id="bbtns">
@@ -225,7 +225,7 @@
           <h2>はじめての読み取り</h2>
         </div>
       </div>
-      <div class="in guide">写真は、もうしまってあります。</div>
+      <!-- <div class="in guide">写真は、もうしまってあります。</div> -->
       <div class="in" style="padding-top: 16px">
         <div class="box">
           <p><b>手書きの字を読む道具を、スマホに入れます。</b></p>
@@ -256,7 +256,7 @@
           <h2>文字を入れる</h2>
         </div>
       </div>
-      <div class="in guide">順番や書き方は、そのままで大丈夫。材料や作り方に、アプリが分けます。</div>
+      <!-- <div class="in guide">順番や書き方は、そのままで大丈夫。材料や作り方に、アプリが分けます。</div> -->
       <div class="in">
         <fieldset id="rphotobox">
           <legend>紙を見る</legend>
@@ -320,7 +320,7 @@
           <h2 id="ehead">内容の確認</h2>
         </div>
       </div>
-      <div class="in guide" id="eguide"></div>
+      <!-- <div class="in guide" id="eguide"></div> -->
       <form class="in" id="form">
         <div class="box">
           <div id="pics">
@@ -353,7 +353,7 @@
           <button type="button" id="reread" style="justify-self: start">文字をまとめて入れ直す</button>
         </div>
         <div id="warn">
-          <b>太いわくのところは、確かめてほしい部分です。紙と見くらべてください。</b>
+          <b>太いわくのところは確かめてほしい部分です。紙と見くらべてください。</b>
           <ul id="warnlist"></ul>
         </div>
         <div class="box">
@@ -423,7 +423,7 @@
           <h2>種類の編集</h2>
         </div>
       </div>
-      <div class="in guide">使いやすいように、足したり並べかえたりできます。直すと、すぐに残ります。</div>
+      <!-- <div class="in guide">使いやすいように、足したり並べかえたりできます。直すと、すぐに残ります。</div> -->
       <div class="in" style="padding-top: 16px; display: grid; gap: 18px">
         <div class="box">
           <h2 class="hd">新しい種類を足す</h2>
@@ -437,15 +437,15 @@
             /><button class="dark">足す</button>
           </form>
           <div id="kindideas">
-            <p class="small">よくある種類は、押すだけで足せます。</p>
+            <p class="small">よくある種類は押すだけで足せます。</p>
             <div id="ideachips" class="chips"></div>
           </div>
         </div>
         <div class="box">
           <h2 class="hd">いまの種類</h2>
           <ul class="how">
-            <li>矢印を押すと、順番がかわります。</li>
-            <li>名前を押すと、書きかえられます。</li>
+            <li>矢印を押すと順番がかわります。</li>
+            <li>名前を押すと書きかえられます。</li>
           </ul>
           <ul id="kindlist"></ul>
         </div>
@@ -467,7 +467,7 @@
           <b>印刷用のファイル（PDF）ができました</b>
           <ul>
             <li>家のプリンター：下のボタンを押して「プリント」</li>
-            <li>コンビニ：下のボタンから、ネットプリントのアプリに送る</li>
+            <li>コンビニ：下のボタンからネットプリントのアプリに送る</li>
           </ul>
           <p class="small" style="margin: 8px 0 12px" id="donesize"></p>
           <button class="go" id="popen"></button>
@@ -493,7 +493,7 @@
             線で切ると、はがき・ポストカードと同じ10×14.8cmになります。厚めの紙に刷ると、しっかりしたカードになります。
           </p>
           <div id="pnotes" style="margin-top: 8px"></div>
-          <p id="swap">レシピを2つ続けて押すと、場所が入れかわります。</p>
+          <p id="swap">レシピを2つ続けて押すと場所が入れかわります。</p>
           <div id="pages"></div>
         </fieldset>
       </div>
