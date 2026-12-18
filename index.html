@@ -205,7 +205,7 @@
             </div>
           </div>
           <div id="wear">
-            <h2 class="hd">アプリの色を着せかえる</h2>
+            <h2 class="hd">アプリの色を変更する</h2>
             <div id="themes"></div>
             <p class="small" style="margin-top: 32px">
               手書きの読み取りには、国立国会図書館の「NDLOCR-Lite」（CC BY
@@ -232,16 +232,16 @@
           <p>
             大きさは約50MBです。<b>Wi-Fiにつないでから</b>始めてください。入れるのは最初の1回だけで、次からは電波がなくても読み取れます。
           </p>
-          <p class="small">写真は外に送りません。読み取りは、このスマホの中だけでします。</p>
+          <p class="small">写真は外に送りません。読み取りはこのスマホの中だけで行います。</p>
         </div>
         <div style="text-align: center; margin-top: 12px">
-          <button class="txt" id="pskip">入れずに、話して入れる</button>
+          <button class="txt" id="pskip">音声入力を行う</button>
         </div>
       </div>
       <div class="bar">
         <div class="in" style="padding-top: 0">
           <button class="go" id="pgo">
-            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cam" /></svg>道具を入れて読み取る
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cam" /></svg>ダウンロード中...
           </button>
         </div>
       </div>
@@ -261,7 +261,7 @@
         <fieldset id="rphotobox">
           <legend>紙を見る</legend>
           <figure><img id="rphoto" alt="もとの紙レシピの写真" tabindex="0" role="button" /></figure>
-          <p class="small">写真を押すと、大きく見られます。</p>
+          <!-- <p class="small">写真を押すと大きく見られます。</p> -->
           <button id="rocr">写真から読み取る</button>
         </fieldset>
         <fieldset>
@@ -278,13 +278,13 @@
             id="rtext"
             rows="9"
             aria-label="レシピの文字"
-            placeholder="話した文字が、ここに入ります。手で打っても大丈夫です。"
+            placeholder="話した文字がここに入ります。手で打っても大丈夫です。"
           ></textarea>
-          <div id="rbtns"><button class="txt" id="rclear">箱を空にする</button></div>
+          <div id="rbtns"><button class="txt" id="rclear">リセットする</button></div>
           <details id="rcopy">
-            <summary>本や印刷した紙なら、写真の文字をコピーできます</summary>
+            <summary>本や印刷した紙なら写真の文字をコピーできます</summary>
             <ol class="how" id="howios">
-              <li>写真を押して、大きくします。</li>
+              <li>写真を押します。</li>
               <li>文字を長押しして、「すべてを選択」、「コピー」の順に押します。</li>
               <li>「閉じる」を押して、下のボタンを押します。</li>
             </ol>
@@ -325,11 +325,11 @@
         <div class="box">
           <div id="pics">
             <div id="pwrap">
-              <h3>もとの紙</h3>
+              <h3>撮った写真</h3>
               <figure><img id="photo" alt="もとの紙レシピの写真" tabindex="0" role="button" /></figure>
             </div>
             <div id="cwrap">
-              <h3>整ったカード</h3>
+              <h3>レシピカード</h3>
               <figure>
                 <img id="shot" alt="" tabindex="0" role="button" /><button
                   type="button"
@@ -343,7 +343,7 @@
             </div>
           </div>
           <div>
-            <p class="small">写真を押すと、大きく見られます。</p>
+            <p class="small">写真を押すと大きくなります</p>
             <p style="margin-top: 10px; font-weight: 700">カードの見た目・わく</p>
             <div class="looks" id="looks" role="group" aria-label="カードのデザイン" style="margin-top: 8px"></div>
             <p class="note" id="sover" hidden style="margin: 10px 0 0">
@@ -365,7 +365,7 @@
           <div>
             <h3><label for="serv">何人分</label></h3>
             <div id="servpick" class="chips" role="group" aria-label="何人分をえらぶ"></div>
-            <input id="serv" autocomplete="off" placeholder="ほかの数は、ここに書く" />
+            <input id="serv" autocomplete="off" placeholder="ほかの数はここに書く" />
           </div>
           <div>
             <h3><label for="cat">種類</label></h3>
@@ -437,7 +437,7 @@
             /><button class="dark">足す</button>
           </form>
           <div id="kindideas">
-            <p class="small">よくある種類は押すだけで足せます。</p>
+            <!-- <p class="small">よくある種類は押すだけで足せます。</p> -->
             <div id="ideachips" class="chips"></div>
           </div>
         </div>

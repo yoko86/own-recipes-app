@@ -86,11 +86,11 @@ async function runOcr() {
   const done = [];
   let blank = 0;
   try {
-    busy('読み取る道具を用意しています', 0);
-    await Ocr.boot((p) => busy('読み取る道具を用意しています', p));
+    busy('ダウンロード中...', 0);
+    await Ocr.boot((p) => busy('ダウンロード中...', p));
     for (const [i, job] of jobs.entries()) {
       if (stopAsked) break;
-      const title = jobs.length > 1 ? `${jobs.length}枚中 ${i + 1}枚目を読んでいます` : '紙の字を読んでいます';
+      const title = jobs.length > 1 ? `${jobs.length}枚中 ${i + 1}枚目を読んでいます` : '解析中...';
       busy(title, 0, true);
       const img = new Image();
       img.src = await Store.photoUrl(job.photo);
