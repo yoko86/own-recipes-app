@@ -58,8 +58,21 @@ function kinds() {
   const swap = (i, j) => {
     const next = [...CATS];
     [next[i], next[j]] = [next[j], next[i]];
+    // 入れかわる2つの行が、もとの場所からすべって動くように見せる
+    const rowsNow = $('kindlist').children;
+    const dy = rowsNow[j].getBoundingClientRect().top - rowsNow[i].getBoundingClientRect().top;
     keepCats(next);
     kinds();
+    const moved = $('kindlist').children;
+    for (const [k, from] of [
+      [j, -dy],
+      [i, dy],
+    ])
+      moved[k].animate([{ transform: `translateY(${from}px)` }, { transform: 'none' }], {
+        duration: 260,
+        easing: 'cubic-bezier(.2,.9,.3,1.15)',
+      });
+    moved[j].classList.add('pop');
     // 続けて押せるように、動いた先の同じボタンに合わせておく
     const row = $('kindlist').children[j];
     const same = row.querySelector(j < i ? '.up' : '.down');
@@ -118,9 +131,15 @@ function kinds() {
   const ideas = CAT_IDEAS.filter((c) => !CATS.includes(c));
   $('kindideas').hidden = !ideas.length;
   $('ideachips').replaceChildren(
-    ...ideas.map((c) => h('button', { textContent: '＋ ' + c, onclick: () => addCat(c) && kinds() })),
+    ...ideas.map((c, i) => {
+      const b = h('button', { textContent: '＋ ' + c, onclick: () => addCat(c) && (kinds(), fresh(c)) });
+      b.style.setProperty('--i', i);
+      return b;
+    }),
   );
 }
+// 足したばかりの種類を光らせる
+const fresh = (c) => $('kindlist').children[CATS.indexOf(c)]?.classList.add('pop');
 // 新しい種類は「その他」のすぐ前に入れる
 function addCat(name) {
   const v = name.trim().slice(0, 12);
@@ -139,6 +158,7 @@ $('kindform').onsubmit = (e) => {
   if (!addCat(v)) return $('kindnew').focus();
   $('kindnew').value = '';
   kinds();
+  fresh(v.trim().slice(0, 12));
   toast(`「${v.trim()}」を足しました。`);
 };
 $('tokinds').onclick = () => {

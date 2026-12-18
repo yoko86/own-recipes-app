@@ -1190,10 +1190,6 @@ button.dark {
 #catnew {
   margin-top: 8px;
 }
-#cats .act {
-  background: var(--tint);
-  border-radius: 8px;
-}
 #pick {
   background: var(--pick);
   border-radius: 8px;
@@ -1275,4 +1271,219 @@ button.dark {
 }
 #kindlist .small {
   padding-left: 12px;
+}
+
+/* ---------- 種類の編集ボタン（種類の並びのいちばん後ろ） ---------- */
+#cats .catedit {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 4px 16px 4px 12px;
+  border-radius: 99px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--tab);
+  font-weight: 700;
+}
+#cats .catedit svg {
+  width: 20px;
+  height: 20px;
+}
+#listbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+#listbar #all {
+  padding-left: 0;
+}
+#sortwrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 700;
+}
+#sort {
+  min-height: 44px;
+  padding: 6px 30px 6px 12px;
+  border-radius: 99px;
+  border: 0;
+  background-color: var(--tab);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* ---------- もとの紙の小窓 ---------- */
+#peekball {
+  position: fixed;
+  right: 14px;
+  bottom: calc(100px + env(safe-area-inset-bottom));
+  z-index: 40;
+  width: 64px;
+  height: 64px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--paper);
+  box-shadow:
+    0 0 0 3px var(--paper),
+    0 0 0 5px var(--acc),
+    0 6px 16px rgb(60 40 30 / 0.35);
+}
+#peekball img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+#peekwin {
+  position: fixed;
+  z-index: 41;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  background: var(--ink);
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgb(60 40 30 / 0.45);
+}
+#peekview {
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+  background: #3e3128;
+  cursor: grab;
+}
+#peekimg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  max-width: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+#peekfoot {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 44px;
+  align-items: center;
+  color: var(--light);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+#peekfoot button {
+  min-height: 40px;
+  padding: 0;
+  background: none;
+  color: var(--light);
+  touch-action: none;
+  cursor: move;
+}
+#peekgrip {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 3px;
+}
+#peekgrip i {
+  width: 22px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--light);
+}
+#peeksize {
+  cursor: nwse-resize !important;
+}
+#peeksize svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+/* ---------- 動き ---------- */
+button {
+  transition:
+    transform 0.12s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+button:active:not(:disabled) {
+  transform: scale(0.96);
+}
+@keyframes rowIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.98);
+  }
+}
+@keyframes flash {
+  from {
+    background-color: var(--info);
+    border-color: var(--sec);
+  }
+}
+@keyframes chipIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.92);
+  }
+}
+@keyframes boxIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scaleY(0.96);
+  }
+}
+@keyframes up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+.pop {
+  animation: rowIn 0.32s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+  animation-delay: calc(var(--i, 0) * 30ms);
+}
+.ing.pop input,
+.stp.pop textarea,
+#kindlist .pop input {
+  animation: flash 1.4s ease-out;
+}
+#pick.in {
+  transform-origin: top;
+  animation: boxIn 0.28s cubic-bezier(0.2, 1, 0.4, 1);
+}
+#pick.step .ask,
+#pick.step .said {
+  animation: up 0.25s ease-out both;
+}
+#pick.step .chips button,
+#ideachips button {
+  animation: chipIn 0.28s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+  animation-delay: calc(var(--i, 0) * 18ms);
+}
+#pick .trail button {
+  animation: chipIn 0.3s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+.ing.on .more {
+  animation: up 0.2s ease-out;
+}
+#toast:not([hidden]) {
+  animation: up 0.28s cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+#catnew:not([hidden]) {
+  animation: boxIn 0.25s ease-out;
+}
+/* 材料の行の下に出すときは、行の幅いっぱいに */
+.ing > #pick {
+  grid-column: 1 / -1;
+  margin-top: 0;
 }

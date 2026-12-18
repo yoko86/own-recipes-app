@@ -168,8 +168,23 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-find" /></svg
               ><input id="q" type="search" placeholder="料理名や材料でさがす" aria-label="料理名や材料でさがす" />
             </div>
-            <div id="cats"><button id="tokinds" class="act">種類をなおす</button></div>
-            <button class="txt" id="all" style="justify-self: start; padding-left: 0">全部えらぶ</button>
+            <div id="cats">
+              <button id="tokinds" class="catedit" aria-label="種類を編集する">
+                <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pen" /></svg>編集
+              </button>
+            </div>
+            <div id="listbar">
+              <button class="txt" id="all">全部えらぶ</button>
+              <label id="sortwrap"
+                ><span>並べ方</span
+                ><select id="sort">
+                  <option value="used">最近見た順</option>
+                  <option value="born">新しく入れた順</option>
+                  <option value="old">古い順</option>
+                  <option value="name">名前順</option>
+                </select></label
+              >
+            </div>
           </div>
           <ul id="rows"></ul>
           <p id="nohit" hidden style="padding: 24px 0">見つかりませんでした。ほかの言葉でさがしてください。</p>
@@ -405,7 +420,7 @@
           <button class="back" id="kback">
             <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg>レシピ帳にもどる
           </button>
-          <h2>種類をなおす</h2>
+          <h2>種類の編集</h2>
         </div>
       </div>
       <div class="in guide">使いやすいように、足したり並べかえたりできます。直すと、すぐに残ります。</div>
@@ -564,6 +579,20 @@
       </div>
     </div>
 
+    <div id="peek" hidden>
+      <button type="button" id="peekball" aria-label="もとの紙を見る"><img alt="" /></button>
+      <div id="peekwin" role="dialog" aria-label="もとの紙" hidden>
+        <div id="peekview"><img id="peekimg" alt="もとの紙レシピの写真" draggable="false" /></div>
+        <div id="peekfoot">
+          <button type="button" id="peekgrip" aria-label="小窓を動かす"><i></i><i></i><i></i></button>
+          <span>2本指で大きく ・ 押すと閉じる</span>
+          <button type="button" id="peeksize" aria-label="小窓の大きさをかえる">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10v10H10M20 20 9 9" /></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
     <div id="busy" hidden role="status">
       <div><b id="busytext"></b><i id="busybar"></i><button class="txt" id="busystop" hidden>やめる</button></div>
     </div>
@@ -584,6 +613,7 @@
     <script src="js/photo.js"></script>
     <script src="js/quick.js"></script>
     <script src="js/edit.js"></script>
+    <script src="js/peek.js"></script>
     <script src="js/read.js"></script>
     <script src="js/backup.js"></script>
     <script src="js/main.js"></script>

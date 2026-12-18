@@ -45,6 +45,7 @@ function show(v) {
   for (const s of ['list', 'prep', 'read', 'edit', 'share', 'print', 'design', 'kinds']) $(s).hidden = s !== v;
   $('selbar').hidden = v !== 'list' || !sel.length;
   scrollTo(0, 0);
+  if (typeof peekFor === 'function') peekFor(v);
 }
 let tt, undoFn;
 function toast(m, undo, end) {
@@ -72,13 +73,60 @@ const kana = (s) =>
     .normalize('NFKC')
     .toLowerCase()
     .replace(/[\u30a1-\u30f6]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 96));
+/* ---------- 並べ方 ---------- */
+const saveSetting = (k, v) => {
+  try {
+    localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
+  } catch {}
+};
+const loadSetting = (k, d) => {
+  try {
+    const v = localStorage.getItem(k);
+    return v == null ? d : typeof d === 'string' ? v : JSON.parse(v);
+  } catch {
+    return d;
+  }
+};
+let sortBy = loadSetting('recipe-sort', 'used');
+let seen = loadSetting('recipe-seen', {});
+// 開いたときを覚えておく。「最近見た順」で上に来る
+function markSeen(id) {
+  seen[id] = Date.now();
+  const ids = Object.keys(seen);
+  if (ids.length > 2000) for (const k of ids.filter((k) => !byId(k))) delete seen[k];
+  saveSetting('recipe-seen', seen);
+}
+// レシピのidには、入れたときの時刻が入っている
+const born = (r) => {
+  const t = parseInt(r.id.slice(1, 9), 36);
+  return t > 1.5e12 && t < 4e12 ? t : r.at;
+};
+const yomi = new Intl.Collator('ja');
+const SORTS = {
+  used: (a, b) => Math.max(seen[b.id] || 0, b.at) - Math.max(seen[a.id] || 0, a.at),
+  born: (a, b) => born(b) - born(a),
+  old: (a, b) => born(a) - born(b),
+  // 名前のないものは最後。漢字は読みがわからないので、かなのあとに並ぶ
+  name: (a, b) => !a.title - !b.title || yomi.compare(kana(a.title), kana(b.title)),
+};
+$('sort').value = SORTS[sortBy] ? sortBy : (sortBy = 'used');
+let listAnim = false;
+$('sort').onchange = () => {
+  sortBy = $('sort').value;
+  saveSetting('recipe-sort', sortBy);
+  listAnim = true;
+  list();
+};
+
 function hits() {
   const q = kana($('q').value.trim());
-  return all.filter(
-    (r) =>
-      (!cat || r.cat === cat) &&
-      (!q || kana([r.title, r.memo, ...r.ing.map((x) => x.n), ...r.sea.map((x) => x.n)].join(' ')).includes(q)),
-  );
+  return all
+    .filter(
+      (r) =>
+        (!cat || r.cat === cat) &&
+        (!q || kana([r.title, r.memo, ...r.ing.map((x) => x.n), ...r.sea.map((x) => x.n)].join(' ')).includes(q)),
+    )
+    .sort(SORTS[sortBy]);
 }
 function list() {
   const none = !all.length;
@@ -96,7 +144,9 @@ function list() {
       const b = h('button', {
         textContent: c || 'すべて',
         onclick() {
+          if (cat === c) return;
           cat = c;
+          listAnim = true;
           list();
         },
       });
@@ -106,6 +156,9 @@ function list() {
     $('tokinds'),
   );
   const hs = hits();
+  const anim = listAnim;
+  listAnim = false;
+  $('sortwrap').hidden = hs.length < 2;
   $('nohit').hidden = none || !!hs.length;
   $('all').textContent = hs.length && hs.every((r) => sel.includes(r.id)) ? '全部はずす' : '全部えらぶ';
   $('rows').replaceChildren(
@@ -125,6 +178,7 @@ function list() {
         'button',
         {
           onclick() {
+            markSeen(r.id);
             !hasText(r) && r.photo ? openRead(r) : open(r);
           },
         },
@@ -143,9 +197,16 @@ function list() {
           h('span', { className: 'tag chk2', textContent: hasText(r) ? '確認してください' : '文字を入れてください' }),
         );
       if (r.demo) b.append(h('span', { className: 'tag', textContent: '見本' }));
-      return h('li', {}, h('label', {}, c, on), b);
+      const li = h('li', {}, h('label', {}, c, on), b);
+      return li;
     }),
   );
+  // 種類や並べ方をかえたときだけ、上から順にふわっと出す
+  if (anim)
+    [...$('rows').children].forEach((li, i) => {
+      li.style.setProperty('--i', Math.min(i, 10));
+      li.classList.add('pop');
+    });
   bar();
 }
 function bar() {

@@ -58,7 +58,9 @@ const SEA_USUAL =
   );
 // 数を聞かなくてよい言い方
 const ROUGH = ['少々', '適量', 'ひとつまみ', 'お好みで'];
-const UNITS = ['大さじ', '小さじ', 'ml', 'カップ', 'g', '個', '本', '枚', 'かけ'];
+const UNITS = ['大さじ', '小さじ', 'ml', 'カップ', 'g', '個', '本', '枚', 'かけ', 'パック', '切れ'];
+// 材料（肉や野菜）のはかり方
+const FOOD_UNITS = ['g', '個', '本', '枚', 'パック', '切れ', 'カップ', '適量', '少々'];
 const NUMS = {
   大さじ: ['1/2', '1', '1と1/2', '2', '3', '4', '5', '6'],
   小さじ: ['1/4', '1/2', '1', '1と1/2', '2', '3'],
@@ -69,12 +71,16 @@ const NUMS = {
   本: ['1/2', '1', '2', '3', '4'],
   枚: ['1', '2', '3', '4', '5'],
   かけ: ['1/2', '1', '2', '3'],
+  パック: ['1/2', '1', '2', '3'],
+  切れ: ['1', '2', '3', '4', '6'],
 };
 const writeAmount = (n, u) => (/さじ$/.test(u) ? u + n : n + u);
 const readAmount = (a) => {
   const t = String(a).normalize('NFKC').replace(/\s/g, '').replace(/\+/, 'と');
   if (ROUGH.includes(t)) return { u: t, n: '' };
-  const m = t.match(/^(大さじ|小さじ|カップ)([\d./と]+)/) || t.match(/^([\d./と]+)(ml|cc|g|カップ|個|コ|本|枚|かけ)/i);
+  const m =
+    t.match(/^(大さじ|小さじ|カップ)([\d./と]+)/) ||
+    t.match(/^([\d./と]+)(ml|cc|g|カップ|個|コ|本|枚|かけ|パック|切れ)/i);
   if (!m) return null;
   const [n, u] = /^\d/.test(m[1]) ? [m[1], m[2]] : [m[2], m[1]];
   return { n, u: { cc: 'ml', コ: '個' }[u] || u };
@@ -91,19 +97,27 @@ function usualUnits(name) {
   return ['大さじ', '小さじ', 'ml', 'g', 'カップ', '少々', '適量', 'お好みで'];
 }
 
+const pickBox = $('pick');
 // seaPick = { name, unit, row }。row があるときは、その行の分量を入れ直す
 let seaPick = null;
 let pickMore = false;
 let pickSaid = '';
-function openPick(row = null) {
-  seaPick = { name: row?.n.trim() || '', unit: '', row };
+// line を渡すと、その行のすぐ下に出す（材料の行で押したときに、調味料の下まで飛ばないように）
+function openPick(row = null, line = null) {
+  if (line) line.append(pickBox);
+  else $('adds').before(pickBox);
+  pickBox.classList.remove('in');
+  void pickBox.offsetWidth;
+  pickBox.classList.add('in');
+  seaPick = { name: row?.n.trim() || '', unit: '', row, ing: !!row && draft.ing.includes(row) };
   pickMore = false;
   pickSaid = '';
   pickView();
 }
 function closePick() {
   seaPick = null;
-  $('pick').hidden = true;
+  pickBox.hidden = true;
+  $('adds').before(pickBox);
   $('adds').hidden = false;
 }
 function finishPick(amount) {
@@ -114,18 +128,21 @@ function finishPick(amount) {
     closePick();
     rows('ing');
     rows('sea');
+    popRow(old);
     toast(`${name || 'この行'}を「${amount || '分量なし'}」にしました。`);
     return;
   }
-  draft.sea.push(row({ n: name, a: amount }));
+  const made = row({ n: name, a: amount });
+  draft.sea.push(made);
   rows('sea');
+  popRow(made);
   seaPick = { name: '', unit: '', row: null };
   pickSaid = `${name} ${amount} を足しました。`.replace(/ {2,}/, ' ');
   pickView();
 }
 function pickView(typing = false) {
-  const box = $('pick');
-  const { name, unit, row: old } = seaPick;
+  const box = pickBox;
+  const { name, unit, row: old, ing } = seaPick;
   const past = [...all.flatMap((r) => (r.demo ? [] : [...r.sea, ...r.ing]))];
   const button = (text, onclick, className = '') =>
     h('button', { type: 'button', textContent: text, onclick, className });
@@ -181,7 +198,7 @@ function pickView(typing = false) {
       );
   } else if (!unit) {
     ask = 'どうやって、はかりますか？';
-    const usual = usualUnits(name);
+    const usual = ing && !isSeasoning(name) ? FOOD_UNITS : usualUnits(name);
     const used = past.filter((x) => x.n.trim() === name).map((x) => readAmount(x.a)?.u);
     const units = oftenFirst(used, usual).map((x) => x[0]);
     const more = [...UNITS, ...ROUGH].filter((u) => !units.includes(u));
@@ -226,7 +243,12 @@ function pickView(typing = false) {
     button(old ? 'やめる' : 'おわる', closePick, 'txt'),
   );
   box.hidden = false;
-  $('adds').hidden = true;
+  $('adds').hidden = !old;
+  // 1つ進むごとに、中身をふわっと入れかえる
+  box.querySelectorAll('.chips button').forEach((b, i) => b.style.setProperty('--i', Math.min(i, 14)));
+  box.classList.remove('step');
+  void box.offsetWidth;
+  box.classList.add('step');
   if (typing) box.querySelector('.typein input')?.focus();
   box.scrollIntoView({ block: 'nearest' });
 }

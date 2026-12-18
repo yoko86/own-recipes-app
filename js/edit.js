@@ -71,7 +71,28 @@ function form() {
   $('shot').removeAttribute('src');
   snapShot();
 }
+// 足した行・直した行を、少し光らせて知らせる
+function popRow(x) {
+  for (const k of ['ing', 'sea']) {
+    const i = draft[k].indexOf(x);
+    if (i >= 0) $(k).children[i]?.classList.add('pop');
+  }
+}
+// 消すときは、すっとしぼんでから消す
+function fold(el, done) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return done();
+  const hgt = el.offsetHeight;
+  el.style.overflow = 'hidden';
+  el.animate(
+    [
+      { height: hgt + 'px', opacity: 1, transform: 'none' },
+      { height: '0px', opacity: 0, transform: 'translateX(24px)', marginBottom: '0px' },
+    ],
+    { duration: 220, easing: 'cubic-bezier(.4,0,.2,1)' },
+  ).onfinish = done;
+}
 function rows(k) {
+  if (seaPick?.row && $(k).contains(pickBox)) closePick();
   const nm = k === 'ing' ? '材料' : '調味料';
   $(k).replaceChildren(
     ...draft[k].map((x, i) => {
@@ -99,8 +120,11 @@ function rows(k) {
         className: 'x',
         textContent: '×',
         onclick() {
-          draft[k].splice(i, 1);
-          rows(k);
+          b.disabled = true;
+          fold(line, () => {
+            draft[k].splice(draft[k].indexOf(x), 1);
+            rows(k);
+          });
         },
       });
       b.setAttribute('aria-label', nm + (i + 1) + 'を消す');
@@ -118,10 +142,11 @@ function rows(k) {
             closePick();
             rows('ing');
             rows('sea');
+            popRow(x);
             toast(`「${x.n || 'この行'}」を${to === 'sea' ? '調味料' : '材料'}にうつしました。`);
           },
         }),
-        h('button', { type: 'button', textContent: '分量をえらぶ', onclick: () => openPick(x) }),
+        h('button', { type: 'button', textContent: '分量をえらぶ', onclick: () => openPick(x, line) }),
       );
       const line = h('div', { className: 'ing' }, f('n', '名前', '名前'), f('a', '分量', '分量'), b, more);
       line.addEventListener('focusin', () => {
@@ -150,9 +175,12 @@ function steps() {
         className: 'x',
         textContent: '×',
         onclick() {
-          draft.steps.splice(i, 1);
-          steps();
-          grows();
+          b.disabled = true;
+          fold(b.parentNode, () => {
+            draft.steps.splice(i, 1);
+            steps();
+            grows();
+          });
         },
       });
       b.setAttribute('aria-label', '手順' + (i + 1) + 'を消す');
@@ -163,9 +191,9 @@ function steps() {
 const add = (k, v, f) => () => {
   draft[k].push(v());
   f();
-  $(k === 'steps' ? 'stp' : k)
-    .lastElementChild.querySelector('input,textarea')
-    .focus();
+  const last = $(k === 'steps' ? 'stp' : k).lastElementChild;
+  last.classList.add('pop');
+  last.querySelector('input,textarea').focus();
 };
 $('addi').onclick = add(
   'ing',
